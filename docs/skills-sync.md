@@ -138,9 +138,14 @@ configuration.
   `retained[]`; refresh it manually from a reviewed gist archive, preserving
   `SKILL.md`, `README.md`, and `LICENSE` together. Managed repository updates
   leave this snapshot unchanged.
-- Jakub Krehel's interface skills retain their upstream content and
+- Jakub Krehel's full 15-skill collection is included as reviewed at revision
+  `8b254eb75dadf3615a6abce87aed28e1b6e4d77c` (2026-11-10), with its
   [MIT license](licenses/jakubkrehel-skills-MIT.txt). Keep the source's explicit
   selectors aligned with the full upstream collection when adding new skills.
+  [`afk`](../skills/afk/SKILL.md) is explicitly invoked for extended project
+  exploration and implementation. It complements `improve`'s planning workflow
+  and `autonomous-delivery`'s orchestration guidance; repository instructions and
+  the user's scope still govern its actions.
 - SwiftUI Pro `2.0.0` has one entrypoint and needs no normalization. The guarded
   normalizer remains for older snapshots and removes only the known root-version
   `1.1` / nested-version `1.0` duplicate; other duplicate layouts stop for review.
@@ -151,8 +156,8 @@ configuration.
   and update pointers together; unrelated context documents keep their names.
   Run `setup-matt-pocock-skills` per project when configuring tracker and docs.
   Install either the linked skills or Matt's plugin per host to avoid duplicates.
-- Emil Kowalski's full 17-skill collection is included as reviewed at revision
-  `c8a79627b59d72d764d6ab6f2c87c09a48169833` (2026-11-06), with its
+- Emil Kowalski's full 18-skill collection is included as reviewed at revision
+  `5206a950b715e0cabe7043ea0b2304332b91494e` (2026-11-08), with its
   [MIT license](licenses/emilkowalski-skills-MIT.txt). The upstream `prototype`
   installs as `emil-prototype`; `prototype` remains Matt Pocock's skill. Only
   Emil's aliased entrypoint name changes; its other content and bundled references

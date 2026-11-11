@@ -863,8 +863,8 @@
       "sourceUrl": "https://github.com/jakubkrehel/skills.git",
       "skillPath": "skills/state-machine/SKILL.md",
       "installedAt": "2026-10-11T16:25:19.845Z",
-      "skillFolderHash": "a42be90374a5744b823a84336aa9a550b79f1e96",
-      "updatedAt": "2026-10-29T17:54:52.586Z"
+      "skillFolderHash": "1c8188521cc48138f426e84f2598ecdfae2aead5",
+      "updatedAt": "2026-11-10T22:52:58.294Z"
     },
     "animate-expo": {
       "source": "emilkowalski/skills",
@@ -1009,6 +1009,24 @@
       "skillFolderHash": "8faacac2cf4c2d3aa4fe9f3744b360f413a3a70c",
       "installedAt": "2026-11-06T03:58:49.361Z",
       "updatedAt": "2026-11-06T03:58:49.361Z"
+    },
+    "gestures": {
+      "source": "emilkowalski/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/emilkowalski/skills.git",
+      "skillPath": "skills/gestures/SKILL.md",
+      "skillFolderHash": "3ed6bdffa0f23e78cd59047be1c2f2576ea640ee",
+      "installedAt": "2026-11-08T14:37:38.029Z",
+      "updatedAt": "2026-11-08T14:37:38.029Z"
+    },
+    "afk": {
+      "source": "jakubkrehel/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/jakubkrehel/skills.git",
+      "skillPath": "skills/afk/SKILL.md",
+      "installedAt": "2026-11-10T22:52:58.294Z",
+      "skillFolderHash": "637ec04344431e0301b1d167fb52931000013fd0",
+      "updatedAt": "2026-11-10T22:52:58.294Z"
     }
   },
   "dismissed": {
