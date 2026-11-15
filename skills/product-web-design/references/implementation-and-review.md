@@ -38,9 +38,11 @@ Implement a reduced-motion presentation that preserves meaning while removing un
 
 ## Inspect the experience, not only the source
 
-Review the story, visual craft and operation separately. Read all the public copy alongside its imagery to check for repetition and unsupported implications. Then assess hierarchy, product scale, image/text relationships, pacing and precision against the brief. Finally, use the controls and check their states. Working controls do not establish that the imagery, composition or writing succeeds. Use `product-storytelling` for substantial editorial or narrative revision.
+Apply these checks to the changed behavior and the requested deliverable. For a bounded revision, reuse valid evidence for unchanged surfaces. Reserve a whole-page review for whole-page delivery or a change to a shared mechanism. A disposable prototype needs enough runtime evidence to answer its design question; reassess the full delivery requirements when it becomes maintained work.
 
-Capture representative views after transitions have finished: the opening, a chapter boundary, a detailed proof section, and the closing action. A screenshot taken during an opacity transition does not establish the final contrast or layout.
+Review the story, visual craft and operation separately. Read the public copy within the review scope alongside its imagery to check for repetition and unsupported implications. Then assess hierarchy, product scale, image/text relationships, pacing and precision against the brief. Finally, use the controls and check their states. Working controls do not establish that the imagery, composition or writing succeeds. Use `product-storytelling` for substantial editorial or narrative revision.
+
+Capture representative views within the review scope after transitions have finished. For a whole page, these might include the opening, a chapter boundary, a detailed proof section, and the closing action. A screenshot taken during an opacity transition does not establish the final contrast or layout.
 
 Check supported wide, intermediate and narrow layouts, and enlarge the text. Look for clipped headings, unreadable screen demonstrations, accidental horizontal page overflow, overlaps involving sticky navigation, and excessive empty space.
 

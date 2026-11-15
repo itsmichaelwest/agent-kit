@@ -1,12 +1,10 @@
 ---
 name: "reviewer"
 description: "Review a supplied diff or change range for specification gaps and actionable regressions without modifying code."
-model_class: "strong"
 claude:
   color: "purple"
 codex:
   description: "Review a supplied diff or change range for actionable regressions without modifying code."
-  model_reasoning_effort: "high"
   sandbox_mode: "read-only"
 ---
 

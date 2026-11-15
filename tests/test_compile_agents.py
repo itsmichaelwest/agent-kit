@@ -40,6 +40,75 @@ class CompileAgentsTests(unittest.TestCase):
             encoding="utf-8",
         )
 
+    def test_compile_leaves_model_and_effort_to_host_without_config(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            templates = repo / "agent-templates"
+            templates.mkdir()
+            templates.joinpath("sample.md").write_text(
+                '---\nname: "sample"\ndescription: "Sample agent."\n'
+                'claude:\n  color: "blue"\n---\n\nSample body.\n'
+            )
+
+            result = self.run_compiler(repo)
+
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            markdown = repo.joinpath("agents/sample.md").read_text()
+            codex = tomllib.loads(repo.joinpath(".codex/agents/sample.toml").read_text())
+            self.assertNotIn("model:", markdown)
+            self.assertNotIn("effort:", markdown)
+            self.assertIn('color: "blue"', markdown)
+            self.assertNotIn("model", codex)
+            self.assertNotIn("model_reasoning_effort", codex)
+            self.assertEqual(codex["developer_instructions"].strip(), "Sample body.")
+
+    def test_child_can_restore_host_model_and_effort_without_losing_role(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            templates = repo / "agent-templates"
+            templates.mkdir()
+            self.write_config(templates)
+            templates.joinpath("parent.md").write_text(
+                '---\nname: "parent"\ndescription: "Parent agent."\n'
+                'model_class: "strong"\nclaude:\n  effort: "high"\n  color: "blue"\n'
+                'codex:\n  model_reasoning_effort: "high"\n---\n\nShared instructions.\n'
+            )
+            templates.joinpath("child.md").write_text(
+                '---\nname: "child"\ndescription: "Child agent."\nextends: "parent"\n'
+                'model_class: "inherit"\nclaude:\n  effort: "inherit"\n'
+                'codex:\n  model_reasoning_effort: "inherit"\n---\n'
+            )
+
+            result = self.run_compiler(repo)
+
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            markdown = repo.joinpath("agents/child.md").read_text()
+            codex = tomllib.loads(repo.joinpath(".codex/agents/child.toml").read_text())
+            self.assertNotIn("model:", markdown)
+            self.assertNotIn("effort:", markdown)
+            self.assertIn('color: "blue"', markdown)
+            self.assertNotIn("model", codex)
+            self.assertNotIn("model_reasoning_effort", codex)
+            self.assertEqual(codex["developer_instructions"].strip(), "Shared instructions.")
+            parent = tomllib.loads(repo.joinpath(".codex/agents/parent.toml").read_text())
+            self.assertEqual(parent["model"], "gpt-5.6-sol")
+            self.assertEqual(parent["model_reasoning_effort"], "high")
+
+    def test_explicit_model_class_still_requires_a_mapping(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            templates = repo / "agent-templates"
+            templates.mkdir()
+            templates.joinpath("sample.md").write_text(
+                '---\nname: "sample"\ndescription: "Sample agent."\n'
+                'model_class: "unconfigured"\n---\n\nSample body.\n'
+            )
+
+            result = self.run_compiler(repo)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Missing model mapping for claude.unconfigured", result.stderr)
+
     def test_compile_removes_repo_local_copilot_agent_aliases(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             repo = Path(temp)

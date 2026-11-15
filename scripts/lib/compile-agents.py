@@ -34,10 +34,10 @@ CODEX_FIELDS = {
     "sandbox_mode",
     "web_search",
 }
-CODEX_EFFORTS = {"low", "medium", "high", "xhigh"}
+CODEX_EFFORTS = {"inherit", "low", "medium", "high", "xhigh"}
 CODEX_SANDBOX_MODES = {"read-only", "workspace-write", "danger-full-access"}
 CLAUDE_COLORS = {"red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"}
-CLAUDE_EFFORTS = {"low", "medium", "high", "xhigh", "max"}
+CLAUDE_EFFORTS = {"inherit", "low", "medium", "high", "xhigh", "max"}
 CLAUDE_ISOLATION_MODES = {"worktree"}
 CLAUDE_MEMORY_SCOPES = {"user", "project", "local"}
 CLAUDE_PERMISSION_MODES = {
@@ -154,9 +154,13 @@ def validate_template(template: dict[str, Any], body: str, path: Path) -> None:
     if unknown:
         raise ValueError(f"Unsupported template field(s) in {path}: {', '.join(unknown)}")
 
-    for field in ("name", "description", "model_class"):
+    for field in ("name", "description"):
         if not isinstance(template.get(field), str) or not template[field].strip():
             raise ValueError(f"Missing or invalid {field} in {path}")
+    if "model_class" in template and (
+        not isinstance(template["model_class"], str) or not template["model_class"].strip()
+    ):
+        raise ValueError(f"Invalid model_class in {path}")
     if not NAME_RE.fullmatch(template["name"]):
         raise ValueError(f"Invalid agent name {template['name']!r} in {path}")
     if path.stem != template["name"]:
@@ -239,21 +243,24 @@ def toml_quote(value: Any) -> str:
     return f'"{text}"'
 
 
-def render_markdown(template: dict[str, Any], body: str, model: str) -> str:
+def render_markdown(template: dict[str, Any], body: str, model: str | None) -> str:
     claude = template.get("claude", {})
     lines = [
         "---",
         f'name: {template["name"]}',
         f'description: {template["description"]}',
-        f"model: {model}",
     ]
+    if model is not None:
+        lines.append(f"model: {model}")
     for key, value in claude.items():
+        if key == "effort" and value == "inherit":
+            continue
         lines.append(f"{key}: {yaml_quote(value)}")
     lines.extend(["---", "", body.rstrip(), ""])
     return "\n".join(lines)
 
 
-def render_codex(template: dict[str, Any], body: str, model: str) -> str:
+def render_codex(template: dict[str, Any], body: str, model: str | None) -> str:
     codex = template.get("codex", {})
     description = codex.get("description", template["description"])
 
@@ -261,8 +268,9 @@ def render_codex(template: dict[str, Any], body: str, model: str) -> str:
         f'name = {toml_quote(template["name"])}',
         f"description = {toml_quote(description)}",
         "",
-        f"model = {toml_quote(model)}",
     ]
+    if model is not None:
+        lines.append(f"model = {toml_quote(model)}")
 
     ordered_optional_keys = [
         "model_reasoning_effort",
@@ -272,6 +280,8 @@ def render_codex(template: dict[str, Any], body: str, model: str) -> str:
     ]
     for key in ordered_optional_keys:
         if key in codex:
+            if key == "model_reasoning_effort" and codex[key] == "inherit":
+                continue
             lines.append(f"{key} = {toml_quote(codex[key])}")
 
     lines.extend(
@@ -286,7 +296,9 @@ def render_codex(template: dict[str, Any], body: str, model: str) -> str:
     return "\n".join(lines)
 
 
-def resolve_model(config: dict[str, Any], provider: str, model_class: str) -> str:
+def resolve_model(config: dict[str, Any], provider: str, model_class: str | None) -> str | None:
+    if model_class is None or model_class == "inherit":
+        return None
     providers = config.get("providers", {})
     provider_config = providers.get(provider, {})
     model = provider_config.get(model_class)
@@ -301,12 +313,10 @@ def compile_templates(repo_root: Path) -> int:
     markdown_dir = repo_root / "agents"
     codex_dir = repo_root / ".codex" / "agents"
 
-    if not config_path.exists():
-        raise FileNotFoundError(f"Missing config: {config_path}")
     if not templates_dir.exists():
         raise FileNotFoundError(f"Missing templates dir: {templates_dir}")
 
-    config = tomllib.loads(config_path.read_text())
+    config = tomllib.loads(config_path.read_text()) if config_path.exists() else {}
     markdown_dir.mkdir(parents=True, exist_ok=True)
     codex_dir.mkdir(parents=True, exist_ok=True)
 
@@ -327,7 +337,7 @@ def compile_templates(repo_root: Path) -> int:
             name, raw_templates, resolved, []
         )
         validate_template(template, body, template_path)
-        model_class = str(template["model_class"])
+        model_class = template.get("model_class")
         generated_names.add(name)
 
         markdown_model = resolve_model(config, "claude", model_class)

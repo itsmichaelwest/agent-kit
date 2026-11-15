@@ -1,12 +1,10 @@
 ---
 name: "security-auditor"
 description: "Use this agent for code-level security review - OWASP top 10, dependency vulnerabilities, secrets in code, auth/authz patterns, and input validation. Read-only."
-model_class: "balanced"
 claude:
   color: "red"
 codex:
   description: "Code-level security review - OWASP top 10, dependency vulnerabilities, secrets in code, auth/authz patterns, and input validation. Read-only."
-  model_reasoning_effort: "high"
   sandbox_mode: "read-only"
 ---
 

@@ -100,12 +100,6 @@
       ]
     },
     {
-      "repo": "anthropics/skills",
-      "skills": [
-        "webapp-testing"
-      ]
-    },
-    {
       "repo": "blader/humanizer"
     },
     {
@@ -128,6 +122,7 @@
         "animation-performance",
         "animation-vocabulary",
         "apple-design",
+        "ask-emil",
         "ask-sonner",
         "break-ui",
         "choreograph",
@@ -135,6 +130,7 @@
         "find-animation-opportunities",
         "gestures",
         "improve-animations",
+        "learn-taste",
         "mobile-native",
         "pick-ui-library",
         "prototype",
@@ -174,7 +170,6 @@
         "explain-interface",
         "interface-review",
         "state-machine",
-        "teardown",
         "variant"
       ]
     },
@@ -265,7 +260,11 @@
         "benchmark-checklist",
         "create-verification-skill",
         "maintain-verification-skill",
-        "sharpen"
+        "sharpen",
+        "how",
+        "why",
+        "principle-make-operations-idempotent",
+        "principle-separate-before-serializing-shared-state"
       ]
     },
     {

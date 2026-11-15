@@ -1,7 +1,6 @@
 ---
 name: planner
 description: Design architecture or produce implementation plans for complex changes; use when decisions, dependencies, or sequencing need isolated analysis.
-model: opus
 color: "blue"
 ---
 

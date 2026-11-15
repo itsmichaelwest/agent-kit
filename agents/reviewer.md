@@ -1,7 +1,6 @@
 ---
 name: reviewer
 description: Review a supplied diff or change range for specification gaps and actionable regressions without modifying code.
-model: opus
 color: "purple"
 ---
 

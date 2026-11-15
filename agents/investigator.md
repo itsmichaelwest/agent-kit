@@ -1,7 +1,6 @@
 ---
 name: investigator
 description: Locate code, trace execution or data flow, or diagnose a root cause in an isolated read-only context.
-model: haiku
 color: "cyan"
 ---
 

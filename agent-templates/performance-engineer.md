@@ -1,12 +1,10 @@
 ---
 name: "performance-engineer"
 description: "Use this agent for performance analysis - profile interpretation, bottleneck identification, and optimization recommendations for CPU, memory, I/O, and database queries. Read-only."
-model_class: "balanced"
 claude:
   color: "cyan"
 codex:
   description: "Performance analysis - profile interpretation, bottleneck identification, and optimization recommendations for CPU, memory, I/O, and database queries. Read-only."
-  model_reasoning_effort: "high"
   sandbox_mode: "read-only"
 ---
 

@@ -1,7 +1,6 @@
 ---
 name: researcher
 description: Research current external facts or dependency choices against primary sources and return a cited decision-ready synthesis.
-model: sonnet
 color: "cyan"
 ---
 

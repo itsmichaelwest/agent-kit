@@ -1,9 +1,9 @@
+# Optional model-class mappings. Templates omit model_class by default so the
+# host resolves the model from the invocation, host defaults, or parent session.
+# Add a named class to both provider tables only for an explicit routing choice
+# supported by representative task results on the current hosts and models.
+# Existing fast/balanced/strong class names remain supported when configured.
+
 [providers.claude]
-fast = "haiku"
-balanced = "sonnet"
-strong = "opus"
 
 [providers.codex]
-fast = "gpt-5.6-luna"
-balanced = "gpt-5.6-terra"
-strong = "gpt-5.6-sol"

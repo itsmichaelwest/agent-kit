@@ -28,12 +28,15 @@ Resolve shared `docs/` references from the directory containing this instruction
 - Keep audits and comparisons read-only unless changes are requested. Park unrelated findings briefly.
 - Use available code intelligence for symbols and references; use text search for files and exact text. Find references before renames or signature changes.
 - Read relevant docs for unfamiliar or non-trivial work. Update docs when behavior or a public contract changes.
-- Run available, authorized checks yourself. Complete required checks; repeat or expand them only for changes, failures, or unresolved risks. Prefer targeted file edits.
+- Run available, authorized checks yourself. Reuse applicable results from workers and earlier checks. Repeat or expand checks only when a relevant change invalidates the evidence or a check answers a named failure or uncertainty. Stop when the requested outcome and required checks are satisfied. Prefer targeted file edits.
 - If a skill blocks requested work, link the exact file, quote the rule, and explain the unresolved conflict; distinguish the rule from your interpretation.
 - For high-risk security, data, concurrency, migration, or public-contract work, obtain independent review when it can add evidence worth the coordination cost. Keep severity separate from confidence. Use GO/NO-GO when a release or acceptance decision is needed.
 
 ## Testing
 
+- Choose verification from the intended use, artifact lifetime, affected behavior, and consequences of failure. Infer the context from the request and project rather than requiring a mode-selection ceremony.
+- A disposable prototype needs enough evidence to answer its stated question and remain safe to try. Exercise the core behavior; permanent tests and release checks are not automatic. For maintained changes, verify affected behavior and meaningful coverage gaps. For production or consequential changes, verify the affected contracts and failure modes and complete project checks required at that delivery stage.
+- When promoting a prototype to maintained or production use, reassess shortcuts, dependencies, error handling, accessibility, contracts, and coverage. Security, privacy, data integrity, and authorization apply in every context.
 - Validate requested behavior through the existing harness. Permanent tests should protect meaningful behavior or a contract, detect a plausible failure or regression, and fill a coverage gap. Use the installed `test-audit` skill when authoring, reviewing, or pruning tests; if unavailable, apply the criteria here.
 - Prefer extending the owning test or a table-driven case. Add another layer only for a distinct risk. Keep coverage proportional to the change and neighboring tests.
 - Framework guides and planning templates help choose how to test after that value decision; their test-per-class or exhaustive-case defaults do not require new tests for every edit.

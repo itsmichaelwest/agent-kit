@@ -138,14 +138,15 @@ configuration.
   `retained[]`; refresh it manually from a reviewed gist archive, preserving
   `SKILL.md`, `README.md`, and `LICENSE` together. Managed repository updates
   leave this snapshot unchanged.
-- Jakub Krehel's full 15-skill collection is included as reviewed at revision
-  `8b254eb75dadf3615a6abce87aed28e1b6e4d77c` (2026-11-10), with its
+- Jakub Krehel's full 14-skill collection is included, with its
   [MIT license](licenses/jakubkrehel-skills-MIT.txt). Keep the source's explicit
   selectors aligned with the full upstream collection when adding new skills.
   [`afk`](../skills/afk/SKILL.md) is explicitly invoked for extended project
   exploration and implementation. It complements `improve`'s planning workflow
   and `autonomous-delivery`'s orchestration guidance; repository instructions and
   the user's scope still govern its actions.
+  Upstream retired `teardown` in [PR 63](https://github.com/jakubkrehel/skills/pull/63);
+  the managed collection no longer includes it.
 - SwiftUI Pro `2.0.0` has one entrypoint and needs no normalization. The guarded
   normalizer remains for older snapshots and removes only the known root-version
   `1.1` / nested-version `1.0` duplicate; other duplicate layouts stop for review.
@@ -156,23 +157,28 @@ configuration.
   and update pointers together; unrelated context documents keep their names.
   Run `setup-matt-pocock-skills` per project when configuring tracker and docs.
   Install either the linked skills or Matt's plugin per host to avoid duplicates.
-- Emil Kowalski's full 18-skill collection is included as reviewed at revision
-  `5206a950b715e0cabe7043ea0b2304332b91494e` (2026-11-08), with its
+- Emil Kowalski's full 20-skill collection is included, with its
   [MIT license](licenses/emilkowalski-skills-MIT.txt). The upstream `prototype`
   installs as `emil-prototype`; `prototype` remains Matt Pocock's skill. Only
   Emil's aliased entrypoint name changes; its other content and bundled references
   stay upstream. References to Emil's `prototype` in his guidance mean
   `emil-prototype` in this kit. Keep the explicit selectors aligned with the full
-  upstream collection when new skills appear.
+  upstream collection when new skills appear. `ask-emil` routes explicit requests
+  to an appropriate skill; `learn-taste` captures user-confirmed design guidance.
 - Microsoft's seven WinUI skills are maintained in `microsoft/winappCli` under
   `plugins/winui/agent-plugin/skills/`. The former `microsoft/win-dev-skills`
   source now directs WinUI users there. Preserve the
   [MIT license](licenses/microsoft-winappcli-MIT.txt) with these imports.
 - The selected `backnotprop/pstack` packages are `benchmark-checklist`,
-  `create-verification-skill`, `maintain-verification-skill`, and `sharpen`,
+  `create-verification-skill`, `maintain-verification-skill`, `sharpen`, `how`,
+  `why`, `principle-make-operations-idempotent`, and
+  `principle-separate-before-serializing-shared-state`,
   with their [MIT license](licenses/pstack-MIT.txt). Install their full folders;
   the verification creator includes feature-map examples. These are optional
   workflows, not a replacement for the kit's shared instructions or orchestration.
+  The four additions are explicitly invoked: `how` explains current behavior,
+  `why` investigates recorded decisions, and the two principles address retries
+  and concurrent mutation. Keep them scoped to those questions.
 
 Doctor checks missing and undeclared skills, manifest/lockfile drift, nested
 entrypoints, and nested `.git` directories. Fix inventory drift before further

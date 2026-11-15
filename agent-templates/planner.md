@@ -1,12 +1,10 @@
 ---
 name: "planner"
 description: "Design architecture or produce implementation plans for complex changes; use when decisions, dependencies, or sequencing need isolated analysis."
-model_class: "strong"
 claude:
   color: "blue"
 codex:
   description: "Design architecture or produce evidence-backed implementation plans without changing code."
-  model_reasoning_effort: "high"
   sandbox_mode: "read-only"
 ---
 

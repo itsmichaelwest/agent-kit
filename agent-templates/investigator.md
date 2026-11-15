@@ -1,12 +1,10 @@
 ---
 name: "investigator"
 description: "Locate code, trace execution or data flow, or diagnose a root cause in an isolated read-only context."
-model_class: "fast"
 claude:
   color: "cyan"
 codex:
   description: "Locate code, trace execution or data flow, or diagnose a root cause without modifying code."
-  model_reasoning_effort: "medium"
   sandbox_mode: "read-only"
 ---
 
