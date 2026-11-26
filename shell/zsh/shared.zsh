@@ -2,6 +2,11 @@
 # ZSH CONFIGURATION
 # =============================================================================
 
+# Avoid scanning inherited Windows directories during WSL command highlighting.
+if [[ -n ${WSL_DISTRO_NAME:-} ]]; then
+  path=(${path:#/mnt/[a-z]/*})
+fi
+
 # Oh My Zsh Setup
 export ZSH="$HOME/.oh-my-zsh"
 
@@ -64,4 +69,9 @@ if [[ -t 1 ]]; then
       done
     fi
   fi
+
+  # Keep syntax highlighting attached to native paste without a selection overlay.
+  zle -A .bracketed-paste bracketed-paste
+  _zsh_highlight_bind_widgets
+  zle_highlight+=(paste:none)
 fi

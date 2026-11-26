@@ -86,7 +86,23 @@ stable/preview settings.
 
 Zsh injection replaces the `dotfiles zsh start` / `dotfiles zsh end` marked block
 in `~/.zshrc`, backs up the file on first use, and appends platform snippets when
-present. It does not require replacing the rest of the user's shell config.
+present. It copies [the shared source](../shell/zsh/shared.zsh) into the block;
+it does not source the template live. After source updates, re-run
+`./scripts/setup.sh shell --skip-submodules` from the checkout on each Linux/macOS
+host, then open a new shell. WSL has a separate home: run this action inside WSL
+to update its `~/.zshrc`. The shell action does not relink other configuration
+or replace unrelated user settings. Keep only the managed Oh My Zsh
+initialization; remove any older duplicate initialization outside the block.
+
+On WSL, the shared source removes inherited `/mnt/[a-z]/*` Windows PATH
+directories before Oh My Zsh loads, avoiding slow command highlighting.
+Non-WSL hosts keep their PATH unchanged. Bare Windows `.exe` names may stop
+resolving; absolute Windows executable paths remain usable.
+
+In terminal sessions, native bracketed paste is restored after plugin and fzf
+initialization, then syntax-highlighter widgets are reattached. The
+`paste:none` setting removes the pasted-text selection overlay, not syntax
+colors. Fast syntax highlighting and autosuggestions remain enabled.
 
 ## Platform constraints
 
