@@ -157,7 +157,8 @@ configuration.
   and update pointers together; unrelated context documents keep their names.
   Run `setup-matt-pocock-skills` per project when configuring tracker and docs.
   Install either the linked skills or Matt's plugin per host to avoid duplicates.
-- Emil Kowalski's full 20-skill collection is included, with its
+- Emil Kowalski's full 21-skill collection is included as of revision
+  `f2a50de0df80919bea4a498af1c7d2b38bce5ebf` (2026-12-02), with its
   [MIT license](licenses/emilkowalski-skills-MIT.txt). The upstream `prototype`
   installs as `emil-prototype`; `prototype` remains Matt Pocock's skill. Only
   Emil's aliased entrypoint name changes; its other content and bundled references

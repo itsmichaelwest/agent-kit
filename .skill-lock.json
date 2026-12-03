@@ -807,9 +807,9 @@
       "sourceType": "github",
       "sourceUrl": "https://github.com/emilkowalski/skills.git",
       "skillPath": "skills/pick-ui-library/SKILL.md",
-      "skillFolderHash": "0fec768a94dee684dcbd0b8da8a438ca214443d0",
+      "skillFolderHash": "334d4ea8c0e85462389925d88ffd513b8de7ae62",
       "installedAt": "2026-09-09T11:21:18.450Z",
-      "updatedAt": "2026-11-15T19:52:36.582Z"
+      "updatedAt": "2026-12-03T22:17:10.667Z"
     },
     "implement-spec": {
       "source": "mattpocock/skills",
@@ -996,9 +996,9 @@
       "sourceType": "github",
       "sourceUrl": "https://github.com/emilkowalski/skills.git",
       "skillPath": "skills/gestures/SKILL.md",
-      "skillFolderHash": "759639ab6e4ad2a8578dbf3a4d8cae7a43ecc64f",
+      "skillFolderHash": "5ba4049881b07f9781e2156ef311637f4b4b6daf",
       "installedAt": "2026-11-08T14:37:38.029Z",
-      "updatedAt": "2026-11-15T19:52:36.582Z"
+      "updatedAt": "2026-12-03T22:17:10.667Z"
     },
     "afk": {
       "source": "jakubkrehel/skills",
@@ -1023,8 +1023,8 @@
       "sourceType": "github",
       "sourceUrl": "https://github.com/emilkowalski/skills.git",
       "skillPath": "skills/ask-emil/SKILL.md",
-      "skillFolderHash": "7da3d47af274c796c2f9f599db70619e1a3a734f",
-      "updatedAt": "2026-11-15T19:52:36.582Z",
+      "skillFolderHash": "2e56dd6173cb4f0f9e13c69d0c4d4eb80d6f5404",
+      "updatedAt": "2026-12-03T22:17:10.667Z",
       "installedAt": "2026-11-15T19:52:36.582Z"
     },
     "how": {
@@ -1062,6 +1062,15 @@
       "skillFolderHash": "89505c32f2d472da415e7696a6893ad28e108c5f",
       "installedAt": "2026-11-15T19:53:37.205Z",
       "updatedAt": "2026-11-15T19:53:37.205Z"
+    },
+    "fix-layout-shift": {
+      "source": "emilkowalski/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/emilkowalski/skills.git",
+      "skillPath": "skills/fix-layout-shift/SKILL.md",
+      "skillFolderHash": "baab44b7bdb40f6d551fc18e08ccaf787809a932",
+      "installedAt": "2026-12-03T22:17:10.667Z",
+      "updatedAt": "2026-12-03T22:17:10.667Z"
     }
   },
   "dismissed": {
