@@ -74,7 +74,7 @@ function Ensure-Linked {
 
 function Resolve-PythonCommand {
     # Resolve a Python interpreter >= 3.11 (required for the stdlib `tomllib`
-    # module used to parse TOML config). Returns $null if none qualifies.
+    # module used to parse TOML config). Return an array even for a bare executable.
     $nativeArch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
     $versionCheck = if ($nativeArch -eq "arm64") {
         'import sys, platform; sys.exit(0 if sys.version_info >= (3, 11) and platform.machine().lower() == "arm64" else 1)'
@@ -99,7 +99,7 @@ function Resolve-PythonCommand {
 
         & $cmd.Source @($candidate.Args + @("-c", $versionCheck)) *> $null
         if ($LASTEXITCODE -eq 0) {
-            return @($cmd.Source) + @($candidate.Args)
+            return ,(@($cmd.Source) + @($candidate.Args))
         }
     }
 

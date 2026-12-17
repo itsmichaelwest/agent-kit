@@ -106,6 +106,7 @@ def check_targets(
         if "harnesses" not in target or installed.intersection(target["harnesses"])
     ]
 
+    paths = []
     for target in targets:
         key = target.get("source", "")
         raw_path = target.get("path", "")
@@ -115,9 +116,21 @@ def check_targets(
             errors.append(f"unknown source key {key!r} for target {raw_path}")
             continue
 
-        source_abs = root / source_rel
-        target_path = expand_target(raw_path, home)
+        paths.append((root / source_rel, expand_target(raw_path, home)))
 
+    if "copilot" in installed:
+        source_dir = root / "agents"
+        target_dir = home / ".copilot/agents"
+        if link_destination(target_dir) is not None or (target_dir.exists() and not target_dir.is_dir()):
+            errors.append(f"{target_dir} must be a local directory for Copilot agent aliases")
+        elif source_dir.is_dir():
+            paths.extend(
+                (source, target_dir / f"{source.stem}.agent.md")
+                for source in sorted(source_dir.glob("*.md"))
+                if source.is_file() and not source.name.endswith(".agent.md")
+            )
+
+    for source_abs, target_path in paths:
         if not source_abs.exists():
             errors.append(f"missing source {source_abs} declared for {target_path}")
             continue
@@ -141,7 +154,7 @@ def check_targets(
                 f"expected {source_abs}"
             )
 
-    return errors, warnings, len(targets)
+    return errors, warnings, len(paths)
 
 
 def check_marker(manifest: dict[str, Any], home: Path) -> list[str]:

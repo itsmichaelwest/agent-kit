@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import shutil
+import stat
 import tempfile
 
 
@@ -13,24 +14,34 @@ import tempfile
 # harness will continue reading configuration at the same path.
 OLD_LINKS = (
     (".claude/settings.json", ".claude/settings.json", False),
+    (".codex/config.toml", ".codex/config.toml", True),
+    (".copilot/settings.json", ".copilot/settings.json", True),
     (".copilot/mcp-config.json", "mcp/mcp-config.json", True),
     (".codex/prompts", "prompts", False),
     (".copilot/prompts", "prompts", False),
     (".copilot/instructions.md", "AGENTS.md", False),
+    (".copilot/agents", "agents", False),
 )
 
 
-def points_to(target: Path, source: Path) -> bool:
+def is_link(path: Path) -> bool:
     try:
-        destination = target.readlink()
+        path.readlink()  # Includes Windows junctions.
     except OSError:
         return False
-    return (target.parent / destination).resolve() == source.resolve()
+    return True
+
+
+def points_to(target: Path, source: Path) -> bool:
+    return is_link(target) and target.resolve() == source.resolve()
 
 
 def remove(path: Path, apply: bool) -> None:
     if apply:
-        path.unlink()
+        if stat.S_ISDIR(path.lstat().st_mode):
+            path.rmdir()  # Windows directory junction
+        else:
+            path.unlink()
     print(f"[{'REMOVED' if apply else 'REMOVE'}] {path}")
 
 
@@ -82,11 +93,12 @@ def main() -> int:
             if path.is_file() and not path.is_symlink():
                 remove(path, args.apply)
 
-        for alias in (user_dir / ".copilot/agents").glob("*.agent.md"):
-            old_name = alias.name.removesuffix(".agent.md") + ".md"
-            agent = repo / "agents" / old_name
-            if (old_name.endswith(".agent.md") or not agent.is_file()) and points_to(alias, agent):
-                remove(alias, args.apply)
+        agent_dir = user_dir / ".copilot/agents"
+        if not is_link(agent_dir):
+            for alias in agent_dir.glob("*.agent.md"):
+                agent = repo / "agents" / (alias.name.removesuffix(".agent.md") + ".md")
+                if (agent.name.endswith(".agent.md") or not agent.is_file()) and points_to(alias, agent):
+                    remove(alias, args.apply)
 
         for target_path, source_path in (
             (".claude/settings.json", "config/claude/settings.json"),

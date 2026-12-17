@@ -85,9 +85,10 @@ Run the following commands from the same Agent Kit checkout you previously
 linked, after pulling the update. Close the harnesses before applying the
 changes. The migration script runs only when invoked directly.
 
-The upgrade removes retired Agent Kit links, stale Copilot agent aliases
-that point to this checkout, and the Codex sync baseline and lock file. It
-converts linked Copilot MCP settings to a regular file at the same path.
+The upgrade removes retired Agent Kit links, including an old Copilot agents
+directory link and stale aliases that point to this checkout. It also removes
+the Codex sync baseline and lock file. It converts the kit's linked Copilot MCP
+settings and older Codex or Copilot user settings to regular files.
 The upgrade keeps the Codex hook definition linked and clears identical
 copies from earlier installs. Setup creates any missing Claude settings
 or Codex hook links for installed harnesses.
@@ -115,9 +116,9 @@ its changes. If Claude settings or Codex hooks contain local edits, decide
 which changes to carry forward before clearing the path for the shared link.
 Existing regular Codex and Copilot settings files stay in place.
 
-On installations older than the previous layout, inspect any remaining
-links at `~/.codex/config.toml` and `~/.copilot/settings.json`. Convert
-those files to regular files if they still point into the kit.
+If a legacy user settings link points to a removed source, recover the settings
+from a backup before applying the upgrade. The script preserves the link and
+reports the path so you can recover it.
 
 ## Use the GitHub Copilot desktop app
 

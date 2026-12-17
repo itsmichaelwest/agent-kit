@@ -140,6 +140,31 @@ class DoctorLinksTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("2 link targets verified", result.stdout)
 
+    @unittest.skipUnless(sys.platform == "linux", "uses isolated executable discovery")
+    def test_missing_copilot_agent_alias_fails_doctor(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root, home, state, manifest = self._fixture(temp)
+            manifest["targets"] = []
+            self._write_manifest(root, manifest)
+            self._write_marker(state, expected_marker(manifest))
+            (root / "agents").mkdir()
+            source = root / "agents" / "reviewer.md"
+            source.write_text("# Reviewer", encoding="utf-8")
+            bin_dir = Path(temp) / "bin"
+            bin_dir.mkdir()
+            copilot = bin_dir / "copilot"
+            copilot.write_text("#!/bin/sh\n", encoding="utf-8")
+            copilot.chmod(0o755)
+            env = {"PATH": str(bin_dir), "XDG_DATA_HOME": str(home), "XDG_DATA_DIRS": str(home)}
+
+            alias = home / ".copilot/agents/reviewer.agent.md"
+            result = self._run(root, home, state, strict=True, **env)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(f"missing link {alias}", result.stdout)
+            make_link(source, alias)
+            result = self._run(root, home, state, strict=True, **env)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_missing_link_is_an_error(self) -> None:
         """The outage: a manifest target that setup never created."""
         with tempfile.TemporaryDirectory() as temp:

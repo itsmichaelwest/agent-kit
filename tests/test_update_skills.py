@@ -83,30 +83,28 @@ ConvertTo-Json -InputObject @($script:Calls.ToArray()) -Compress -Depth 5 |
 
         with tempfile.TemporaryDirectory() as temp_dir:
             temp = Path(temp_dir)
-            bin_dir = temp / "bin"
-            bin_dir.mkdir()
             npx_log = temp / "npx-args"
-            npx = bin_dir / "npx"
-            npx.write_text(
-                '#!/bin/bash\nprintf "%s\\n" "$@" > "$NPX_LOG"\n',
+            (temp / "scripts").mkdir()
+            (temp / "scripts/skills-manifest.json").write_text(
+                json.dumps({"agents": ["claude-code", "codex"], "sources": []}),
                 encoding="utf-8",
             )
-            npx.chmod(0o755)
 
             env = os.environ.copy()
             env.update(
                 {
                     "HOME": (temp / "home").as_posix(),
                     "NPX_LOG": npx_log.as_posix(),
-                    "PATH": os.pathsep.join([str(bin_dir), str(Path(jq).parent), env["PATH"]]),
+                    "PATH": os.pathsep.join([str(Path(jq).parent), env["PATH"]]),
                 }
             )
             command = f'''
-set -u
+set -euo pipefail
+npx() {{ printf '%s\\n' "$@" > "$NPX_LOG"; }}
 source "{(ROOT / 'scripts/lib/helpers.sh').as_posix()}"
-DOTFILES_DIR="{ROOT.as_posix()}"
+DOTFILES_DIR="{temp.as_posix()}"
 source "{SHELL_WRAPPER.as_posix()}"
-install_skill LukeberryPi/skills
+install_skill example/skills
 '''
             result = subprocess.run(
                 [bash, "-c", command],
@@ -123,7 +121,7 @@ install_skill LukeberryPi/skills
                 for name, agent in zip(arguments, arguments[1:])
                 if name == "-a"
             ]
-            self.assertGreater(len(expected_agents), 0)
+            self.assertEqual(["claude-code", "codex"], expected_agents)
 
     def test_install_skill_leaves_confirmation_to_the_caller(self) -> None:
         shell = SHELL_WRAPPER.read_text(encoding="utf-8")

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import shutil
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -36,6 +38,26 @@ class PythonInstallTests(unittest.TestCase):
         self.assertNotIn('-V:3.14', helpers)
         self.assertIn("sys.version_info >= (3, 11)", helpers)
         self.assertIn("Resolve-PythonCommand", compiler)
+
+    @unittest.skipUnless(shutil.which("pwsh"), "PowerShell 7 is required")
+    def test_resolve_python_returns_an_invokable_single_element_command(self) -> None:
+        command = """
+$ErrorActionPreference = 'Stop'
+. ./scripts/lib/helpers.ps1
+function Get-Command {
+    param([string]$Name)
+    if ($Name -eq 'py') { @{ Source = 'Invoke-PythonFixture' } }
+}
+function Invoke-PythonFixture {
+    if ($args[0] -like '-V:*') { $global:LASTEXITCODE = 1 }
+    else { $global:LASTEXITCODE = 0 }
+}
+$python = Resolve-PythonCommand
+& $python[0] -c 'pass'
+"""
+        result = subprocess.run(["pwsh", "-NoProfile", "-Command", command],
+                                cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":
