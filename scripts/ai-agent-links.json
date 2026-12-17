@@ -1,5 +1,5 @@
 {
-  "layoutVersion": "7",
+  "layoutVersion": "8",
   "sources": {
     "instructions": "AGENTS.md",
     "prompts": "prompts",
@@ -9,7 +9,13 @@
     "claude_settings": "config/claude/settings.json",
     "codex_hooks": "config/codex/hooks.json",
     "codex_agents": ".codex/agents",
-    "hooks": "hooks"
+    "hooks": "hooks",
+    "pi_prompt": "config/pi/APPEND_SYSTEM.md",
+    "pi_scout": "config/pi/agents/scout.md",
+    "pi_planner": "config/pi/agents/planner.md",
+    "pi_reviewer": "config/pi/agents/reviewer.md",
+    "pi_researcher": "config/pi/agents/researcher.md",
+    "pi_worker": "config/pi/agents/worker.md"
   },
   "targets": [
     { "source": "agents",          "path": "~/.claude/agents", "harnesses": ["claude"] },
@@ -21,13 +27,23 @@
 
     { "source": "instructions",    "path": "~/.codex/AGENTS.md", "harnesses": ["codex"] },
     { "source": "docs",            "path": "~/.codex/docs", "harnesses": ["codex"] },
-    { "source": "skills",          "path": "~/.agents/skills", "harnesses": ["codex"] },
+    { "source": "skills",          "path": "~/.agents/skills", "harnesses": ["codex", "pi"] },
     { "source": "hooks",           "path": "~/.agents/hooks", "harnesses": ["claude", "codex"] },
     { "source": "codex_hooks",     "path": "~/.codex/hooks.json", "harnesses": ["codex"] },
     { "source": "codex_agents",    "path": "~/.codex/agents", "harnesses": ["codex"] },
 
     { "source": "instructions",    "path": "~/.copilot/copilot-instructions.md", "harnesses": ["copilot"] },
     { "source": "docs",            "path": "~/.copilot/docs", "harnesses": ["copilot"] },
-    { "source": "skills",          "path": "~/.copilot/skills", "harnesses": ["copilot"] }
+    { "source": "skills",          "path": "~/.copilot/skills", "harnesses": ["copilot"] },
+
+    { "source": "instructions"  , "path": "~/.pi/agent/AGENTS.md", "harnesses": ["pi"] },
+    { "source": "docs"          , "path": "~/.pi/agent/docs", "harnesses": ["pi"] },
+    { "source": "prompts"       , "path": "~/.pi/agent/prompts", "harnesses": ["pi"] },
+    { "source": "pi_prompt"     , "path": "~/.pi/agent/APPEND_SYSTEM.md", "harnesses": ["pi"] },
+    { "source": "pi_scout"      , "path": "~/.pi/agent/agents/scout.md", "harnesses": ["pi"] },
+    { "source": "pi_planner"    , "path": "~/.pi/agent/agents/planner.md", "harnesses": ["pi"] },
+    { "source": "pi_reviewer"   , "path": "~/.pi/agent/agents/reviewer.md", "harnesses": ["pi"] },
+    { "source": "pi_researcher" , "path": "~/.pi/agent/agents/researcher.md", "harnesses": ["pi"] },
+    { "source": "pi_worker"     , "path": "~/.pi/agent/agents/worker.md", "harnesses": ["pi"] }
   ]
 }

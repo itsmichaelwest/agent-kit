@@ -9,6 +9,7 @@ Each harness maintains its installed plugin inventory.
 | Codex | `/plugins` or `codex plugin` | Manage the plugin inventory through Codex. User preferences live in `~/.codex/config.toml` by default. |
 | Copilot CLI | `/plugin` or `copilot plugin` | Use the CLI to install plugins and manage marketplaces. |
 | GitHub Copilot desktop app | **Customize** | Install plugins and manage marketplaces in the app. |
+| Pi | `install-pi-plugins` | [Set up Pi](pi.md#install-plugin-dependencies-separately) to install the pinned baseline packages. |
 
 Agent Kit skills are linked separately. Use one installation source for a skill
 to avoid duplicate discovery.

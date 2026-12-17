@@ -1,0 +1,24 @@
+{
+  "lsp": {
+    "enabled": true,
+    "disabledServers": ["opengrep", "typos", "ast-grep"],
+    "serverOverrides": {"typescript": {"command": ["typescript-language-server", "--stdio"]}}
+  },
+  "startup": {"mode": "minimal", "scans": {"enabled": false}},
+  "format": {"enabled": false},
+  "autofix": {"enabled": false},
+  "tests": {"enabled": false},
+  "readGuard": {"enabled": false},
+  "guard": {"enabled": false, "sharedCheckout": false},
+  "contextInjection": {"enabled": false, "requirePreExistingFixes": false},
+  "actionableWarnings": {"enabled": false, "autoFix": {"enabled": false}},
+  "opengrep": {"enabled": false},
+  "knip": {"enabled": false},
+  "jscpd": {"enabled": false},
+  "madge": {"enabled": false},
+  "gitleaks": {"enabled": false},
+  "govulncheck": {"enabled": false},
+  "deadCode": {"enabled": false},
+  "complexity": {"enabled": false},
+  "tools": {"ast_grep_replace": {"enabled": false}}
+}

@@ -49,6 +49,10 @@ The `docs/` links keep references in the shared instructions accessible.
 The linker publishes the shared safety script in `~/.agents/hooks`. See
 [Hooks](hooks.md) to configure the harness that runs it.
 
+Pi links instructions, docs, prompts, and individual roles into
+`~/.pi/agent` and discovers shared skills through `~/.agents/skills`. See
+[Set up Pi](pi.md) to apply the optional Pi preferences.
+
 ## Manage user settings on each machine
 
 | Harness | Native user configuration | Reference |

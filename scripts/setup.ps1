@@ -1,7 +1,7 @@
 # Single entry point for Windows setup.
 param(
     [Parameter(Position=0)]
-    [ValidateSet("install", "compile-agents", "link", "link-dotfiles", "link-ai-agents", "reset", "status", "project-agents", "update-skills", "install-skill", "uninstall-skill", "list-skills", "reconcile-skills", "doctor")]
+    [ValidateSet("install", "compile-agents", "link", "link-dotfiles", "link-ai-agents", "reset", "status", "project-agents", "update-skills", "install-skill", "uninstall-skill", "list-skills", "reconcile-skills", "doctor", "bootstrap-pi", "install-pi-plugins", "preview-pi-config", "sync-pi-config", "check-pi-config")]
     [string]$Action,
 
     [string]$ProjectPath,
@@ -72,6 +72,8 @@ $DotfilesDir = Split-Path -Parent $ScriptsDir
 . "$ScriptsDir\lib\helpers.ps1"
 . "$ScriptsDir\lib\install-deps.ps1"
 . "$ScriptsDir\lib\install-toolchains.ps1"
+. "$ScriptsDir\lib\bootstrap-pi.ps1"
+. "$ScriptsDir\lib\sync-pi-config.ps1"
 . "$ScriptsDir\lib\compile-agents.ps1"
 . "$ScriptsDir\lib\link-dotfiles.ps1"
 . "$ScriptsDir\lib\link-ai-agents.ps1"
@@ -98,6 +100,11 @@ Commands:
   reconcile-skills    Add out-of-band npx skills installs to manifest + lockfile
   doctor              Check skills manifest/lockfile/disk consistency and that
                       links for installed harnesses are in place
+  bootstrap-pi        Install standalone Pi (no Node.js required)
+  install-pi-plugins  Install Pi baseline packages (requires Node.js/npm)
+  preview-pi-config   Preview portable Pi settings without writes
+  sync-pi-config      Apply portable Pi settings, preserving local settings
+  check-pi-config     Check portable Pi settings for drift
   reset               Remove all links and uninstall dependencies
   status              Show current link status
   project-agents      Link agents into a project (-ProjectPath required)
@@ -203,6 +210,8 @@ switch ($Action) {
         if (Confirm-Install "Install CLI dependencies and Python?") { $code = Install-Deps; if ($code -ne 0) { exit $code } }
         if (Confirm-Install "Install Node.js LTS?") { $code = Install-NodeToolchain; if ($code -ne 0) { exit $code } }
         if (Confirm-Install "Install Rust via rustup?") { $code = Install-RustToolchain; if ($code -ne 0) { exit $code } }
+        if (Confirm-Install "Install standalone Pi (no Node.js required)?") { $code = Bootstrap-Pi $DotfilesDir; if ($code -ne 0) { exit $code } }
+        if (Confirm-Install "Install Pi baseline plugins (requires Node.js/npm)?") { $code = Bootstrap-Pi $DotfilesDir -PluginsOnly; if ($code -ne 0) { exit $code } }
         if (Confirm-Install "Compile agents and link shared assets and dotfiles?") {
             $code = Compile-Agents $DotfilesDir; if ($code -ne 0) { exit $code }
             Link-Dotfiles $DotfilesDir; Link-AiAgents $DotfilesDir
@@ -218,6 +227,11 @@ switch ($Action) {
     "list-skills"    { $code = List-Skills $DotfilesDir; if ($code -ne 0) { exit $code } }
     "reconcile-skills" { $code = Invoke-ReconcileSkills $DotfilesDir; if ($code -ne 0) { exit $code } }
     "doctor"         { $code = Invoke-DoctorSkills $DotfilesDir -Strict:$Strict; $linkCode = Invoke-DoctorLinks $DotfilesDir -Strict:$Strict; if ($code -ne 0) { exit $code }; if ($linkCode -ne 0) { exit $linkCode } }
+    "bootstrap-pi" { $code = Bootstrap-Pi $DotfilesDir; if ($code -ne 0) { exit $code } }
+    "install-pi-plugins" { $code = Bootstrap-Pi $DotfilesDir -PluginsOnly; if ($code -ne 0) { exit $code } }
+    "preview-pi-config" { $code = Sync-PiConfig $DotfilesDir -Action preview; if ($code -ne 0) { exit $code } }
+    "sync-pi-config" { $code = Sync-PiConfig $DotfilesDir -Action apply; if ($code -ne 0) { exit $code } }
+    "check-pi-config" { $code = Sync-PiConfig $DotfilesDir -Action check; if ($code -ne 0) { exit $code } }
     "reset"          { Unlink-Dotfiles; Unlink-AiAgents $DotfilesDir; Uninstall-Deps; Uninstall-Toolchains }
     "status"         { Show-Status }
     "project-agents" {

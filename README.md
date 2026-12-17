@@ -2,7 +2,7 @@
 
 Shared agent instructions, skills, and shell dotfiles for
 Windows, macOS, and Linux. Supports Claude Code, Codex, GitHub Copilot CLI,
-and the GitHub Copilot desktop app.
+the GitHub Copilot desktop app, and Pi.
 
 ## Set up a machine
 
@@ -53,6 +53,7 @@ On Windows, use `.\scripts\setup.ps1 link` and
 | Create or modify agents | [Agents](docs/agents.md) |
 | Add, update, or remove skills | [Skills](docs/skills-sync.md) |
 | Curate skills and review imported guidance | [Skill maintenance](docs/skill-maintenance.md) |
+| Set up Pi | [Pi baseline](docs/pi.md) |
 | Declare and install plugins | [Plugins](docs/plugins.md) |
 | Configure safety hooks | [Hooks](docs/hooks.md) |
 | Change setup scripts and validate the kit | [Maintenance](docs/maintenance.md) |
@@ -67,6 +68,7 @@ On Windows, use `.\scripts\setup.ps1 link` and
 | `agents/`, `.codex/agents/` | Generated agent outputs |
 | `skills/` | Vendored and local skills |
 | `scripts/skills-manifest.json`, `.skill-lock.json` | Skill inventory and upstream provenance |
+| `config/pi/` | Pi runtime pin, portable preferences, and role definitions |
 | `config/claude/settings.json` | Shared Claude user settings |
 | `scripts/ai-agent-links.json` | Static global link targets |
 | `prompts/` | Shared commands |

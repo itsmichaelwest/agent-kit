@@ -1,0 +1,14 @@
+{
+  "defaultThinkingLevel": "medium",
+  "defaultProjectTrust": "ask",
+  "defaultTools": ["read", "bash", "edit", "write", "grep", "find", "ls"],
+  "packages": ["npm:pi-subagents@0.77.0", "npm:pi-web-access@0.38.0", "npm:pi-lens@4.4.2"],
+  "enableInstallTelemetry": false,
+  "enableAnalytics": false,
+  "warnings": {"anthropicExtraUsage": true},
+  "subagents": {
+    "defaultModel": "inherit",
+    "disableBuiltins": true,
+    "modelScope": {"allow": ["inherit"]}
+  }
+}

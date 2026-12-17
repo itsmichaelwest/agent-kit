@@ -27,6 +27,8 @@ esac
 source "$SCRIPTS_DIR/lib/install-deps.sh"
 source "$SCRIPTS_DIR/lib/install-toolchains.sh"
 source "$SCRIPTS_DIR/lib/install-mcp.sh"
+source "$SCRIPTS_DIR/lib/bootstrap-pi.sh"
+source "$SCRIPTS_DIR/lib/sync-pi-config.sh"
 source "$SCRIPTS_DIR/lib/compile-agents.sh"
 source "$SCRIPTS_DIR/lib/link-dotfiles.sh"
 source "$SCRIPTS_DIR/lib/link-ai-agents.sh"
@@ -67,6 +69,11 @@ Commands:
   reconcile-skills    Add out-of-band npx skills installs to manifest + lockfile
   doctor              Check skills manifest/lockfile/disk consistency and that
                       links for installed harnesses are in place
+  bootstrap-pi        Install standalone Pi (no Node.js required)
+  install-pi-plugins  Install Pi baseline packages (requires Node.js/npm)
+  preview-pi-config   Preview portable Pi settings without writes
+  sync-pi-config      Apply portable Pi settings, preserving local settings
+  check-pi-config     Check portable Pi settings for drift
   install-mcp         Install user-scope MCP servers from mcp/mcp-config.json
   status              Show current link status
   project-agents <path>  Link agents into a project
@@ -80,7 +87,7 @@ EOF
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    install|compile-agents|link|link-dotfiles|link-ai-agents|shell|shell-remove|reset|status|update-skills|normalize-skills|list-skills|reconcile-skills|doctor|install-mcp)
+    install|compile-agents|link|link-dotfiles|link-ai-agents|shell|shell-remove|reset|status|update-skills|normalize-skills|list-skills|reconcile-skills|doctor|install-mcp|bootstrap-pi|install-pi-plugins|preview-pi-config|sync-pi-config|check-pi-config)
       ACTION="$1" ;;
     install-skill)
       ACTION="install-skill"; shift; SKILL_ARGS=("$@"); break ;;
@@ -170,11 +177,18 @@ case "$ACTION" in
     if install_selected "Install shell and CLI dependencies (including Python)?"; then install_deps; fi
     if install_selected "Install Node.js LTS and fnm?"; then install_toolchain fnm_node; fi
     if install_selected "Install Rust via rustup?"; then install_toolchain rustup; fi
+    if install_selected "Install standalone Pi (no Node.js required)?"; then bootstrap_pi; fi
+    if install_selected "Install Pi baseline plugins (requires Node.js/npm)?"; then bootstrap_pi --plugins-only; fi
     if install_selected "Compile agents and link shared assets and dotfiles?"; then
       compile_agents; link_dotfiles; link_ai_agents
     fi
     if install_selected "Inject the zsh config?"; then inject_zsh_config; fi
     ;;
+  bootstrap-pi) bootstrap_pi ;;
+  install-pi-plugins) bootstrap_pi --plugins-only ;;
+  preview-pi-config) sync_pi_config preview ;;
+  sync-pi-config) sync_pi_config apply ;;
+  check-pi-config) sync_pi_config check ;;
   install-mcp)    install_mcp ;;
   compile-agents) compile_agents ;;
   link)           compile_agents; link_dotfiles; link_ai_agents ;;

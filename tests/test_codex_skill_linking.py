@@ -11,10 +11,10 @@ class CodexSkillLinkingTests(unittest.TestCase):
     def test_codex_uses_the_documented_user_skills_root(self) -> None:
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
 
-        self.assertIn(
-            {"source": "skills", "path": "~/.agents/skills", "harnesses": ["codex"]},
-            manifest["targets"],
-        )
+        shared_skills = [target for target in manifest["targets"] if target["path"] == "~/.agents/skills"]
+        self.assertEqual(len(shared_skills), 1)
+        self.assertEqual(shared_skills[0]["source"], "skills")
+        self.assertTrue({"codex", "pi"}.issubset(shared_skills[0]["harnesses"]))
         self.assertNotIn(
             "~/.codex/skills",
             {target["path"] for target in manifest["targets"]},

@@ -1,0 +1,6 @@
+{
+  "globalConcurrencyLimit": 2,
+  "maxSubagentSpawnsPerRun": 4,
+  "maxSubagentSpawnsPerSession": 12,
+  "maxSubagentDepth": 1
+}

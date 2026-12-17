@@ -83,3 +83,10 @@ foreach ($binDir in @(
         $env:PATH += ";$binDir"
     }
 }
+
+# Prefer the kit's standalone Pi launcher over an npm installation.
+$userBin = "$env:USERPROFILE\.local\bin"
+if (Test-Path -LiteralPath $userBin -PathType Container) {
+    $otherPaths = ($env:PATH -split ';') -ne $userBin
+    $env:PATH = (@($userBin) + $otherPaths) -join ';'
+}

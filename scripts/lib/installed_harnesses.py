@@ -89,6 +89,9 @@ def installed_harnesses(home: Path) -> set[str]:
         app for app, commands in DESKTOP_COMMANDS.items()
         if any(shutil.which(command) for command in (app, *commands))
     }
+    pi_launcher = home / ".local/bin" / ("pi.cmd" if os.name == "nt" else "pi")
+    if shutil.which("pi") or shutil.which(str(pi_launcher)):
+        installed.add("pi")
     if sys.platform == "darwin":
         installed.update(
             app for app, names in APP_NAMES.items()

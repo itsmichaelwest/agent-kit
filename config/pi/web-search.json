@@ -1,0 +1,20 @@
+{
+  "provider": "exa",
+  "searchRouting": {
+    "providers": ["exa"],
+    "useCurrentModel": false,
+    "fallbackOn": ["transient", "quota", "network", "invalid-response"]
+  },
+  "webSearch": {"enabled": true, "allowedProviders": ["exa"]},
+  "fetchRouting": {"providers": ["http"], "allowRemoteHostedProviders": false},
+  "fetch": {"defaultMode": "readable", "allowedModes": ["readable", "raw"]},
+  "workflow": "none",
+  "allowBrowserCookies": false,
+  "autoOpenBrowser": false,
+  "githubClone": {"enabled": false},
+  "githubPrIssue": {"enabled": false},
+  "youtube": {"enabled": false},
+  "video": {"enabled": false},
+  "image": {"enabled": false},
+  "pdf": {"enabled": true, "provider": "unpdf"}
+}
