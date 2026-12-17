@@ -31,12 +31,18 @@ Repository secret scanning still belongs in pre-commit and CI.
 
 ## Configuration
 
-- Claude reads the hook from `.claude/settings.json`. Claude merges matching
-  user, project, plugin, skill, and managed hooks; it does not replace one level
-  with another. `PreToolUse` can deny before permission evaluation.
-- Codex reads `config/codex/hooks.json`, linked to `~/.codex/hooks.json`.
-  Review or trust a changed command hook with `/hooks` before expecting it to
-  run. Matching hooks from other active sources are additive.
+Run `./scripts/setup.sh link-ai-agents` or `.\scripts\setup.ps1 link-ai-agents`
+to make the shared script available before enabling it.
+
+- Claude Code reads the hook from the linked user settings file at
+  `~/.claude/settings.json`. Agent Kit stores the registration in
+  [`config/claude/settings.json`](../config/claude/settings.json).
+  Keep a single registration for each event in a given project to avoid duplicate
+  execution. [Claude Code hooks](https://code.claude.com/docs/en/hooks)
+- Codex reads the shared definition through `~/.codex/hooks.json`, which
+  setup links to [`config/codex/hooks.json`](../config/codex/hooks.json).
+  Review the hook in `/hooks`.
+  [Codex hooks](https://developers.openai.com/codex/hooks)
 
 For Codex on Windows with PowerShell, `commandWindows` uses `$env:USERPROFILE`
 to locate the shared hook.
@@ -51,7 +57,7 @@ until the link is restored. Adding a hook to either config without running
 `setup.sh link` / `setup.ps1 link` therefore takes the shell offline rather than
 degrading quietly.
 
-`setup.sh doctor` / `setup.ps1 doctor` checks that both targets are linked. Run
+`setup.sh doctor` / `setup.ps1 doctor` checks the shared script link. Run
 it after changing `scripts/ai-agent-links.json`; see [Linking](linking.md).
 
 Run the local checks with:

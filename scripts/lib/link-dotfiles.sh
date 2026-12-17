@@ -19,6 +19,5 @@ link_dotfiles() {
   ensure_linked "$DOTFILES_DIR/.vimrc"            "$HOME/.vimrc"
 
   info "Linking config directories..."
-  mkdir -p "$HOME/.config"
   ensure_linked "$DOTFILES_DIR/.config/starship.toml" "$HOME/.config/starship.toml"
 }

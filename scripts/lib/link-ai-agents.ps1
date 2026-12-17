@@ -1,16 +1,27 @@
 # Link/unlink AI agent configs using the JSON manifest (Windows).
 
+function Get-InstalledAiHarnesses {
+    param([string]$DotfilesDir)
+
+    $python = Resolve-PythonCommand
+    if (-not $python) { throw "Python 3.11+ is required to detect installed AI harnesses" }
+    $script = Join-Path $DotfilesDir "scripts\lib\installed_harnesses.py"
+    $names = & $python[0] @($python | Select-Object -Skip 1) $script --home-dir $env:USERPROFILE
+    if ($LASTEXITCODE -ne 0) { throw "Could not detect installed AI harnesses" }
+    $names -split ' ' | Where-Object { $_ }
+}
+
+function Get-ActiveAiAgentTargets {
+    param([object]$Manifest, [string[]]$Installed)
+
+    foreach ($target in $Manifest.targets) {
+        if ($target.harnesses | Where-Object { $_ -in $Installed }) { $target }
+    }
+}
+
 function Get-AiAgentStateFile {
     $stateRoot = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { $env:USERPROFILE }
     return Join-Path $stateRoot "agent-kit\ai-agent-layout-version"
-}
-
-function Get-AiAgentManifest {
-    param([string]$DotfilesDir)
-
-    $config = Join-Path $DotfilesDir "scripts\ai-agent-links.json"
-    if (-not (Test-Path $config)) { return $null }
-    return Get-Content $config -Raw | ConvertFrom-Json
 }
 
 function Resolve-AiAgentTargetPath {
@@ -48,45 +59,45 @@ function Get-AiAgentLayoutMarkerValue {
     return "{0}+{1}" -f $version, (Get-AiAgentManifestDigest $Manifest)
 }
 
-function Ensure-DirectoryTarget {
-    param([string]$Target)
+function Test-AiAgentLink {
+    param([string]$Source, [string]$Target)
 
-    if (Test-Path $Target) {
-        $item = Get-Item $Target -Force
-        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-            Remove-Item $Target -Force
-            Write-Host "  [MIGRATED] removed directory link $Target"
-        } elseif (-not $item.PSIsContainer) {
-            $backup = "$Target.backup.$(Get-Date -Format 'yyyyMMdd_HHmmss')"
-            Move-Item $Target $backup
-            Write-Info "Backed up: $Target -> $backup"
-        }
-    } else {
-        [System.IO.Directory]::CreateDirectory($Target) | Out-Null
+    $item = Get-Item -LiteralPath $Target -Force -ErrorAction SilentlyContinue
+    if ($item.LinkType -notin @("SymbolicLink", "Junction")) { return $false }
+    $destination = $item.ResolveLinkTarget($false)
+    return $destination -and $destination.FullName -eq $Source
+}
+
+function Link-AiAgentTarget {
+    param([string]$Source, [string]$Target)
+
+    if (Test-AiAgentLink $Source $Target) {
+        Write-Host "  [SKIP] $Target"
+        return
+    }
+    if (Get-Item -LiteralPath $Target -Force -ErrorAction SilentlyContinue) {
+        Write-Warn "Leaving occupied agent target in place: $Target (see docs/linking.md)"
+        return
     }
 
-    [System.IO.Directory]::CreateDirectory($Target) | Out-Null
+    [System.IO.Directory]::CreateDirectory((Split-Path -Parent $Target)) | Out-Null
+    $type = if (Test-Path -LiteralPath $Source -PathType Container) { "Junction" } else { "SymbolicLink" }
+    try {
+        New-Item -ItemType $type -Path $Target -Target $Source -ErrorAction Stop | Out-Null
+    } catch {
+        if ($type -ne "SymbolicLink" -or -not (Get-Command gsudo -ErrorAction SilentlyContinue)) { throw }
+        gsudo New-Item -ItemType SymbolicLink -Path $Target -Target $Source -ErrorAction Stop | Out-Null
+        if (-not (Test-AiAgentLink $Source $Target)) { throw "Could not create symbolic link: $Target" }
+    }
+    Write-Host "  [LINK] $Source -> $Target"
 }
 
-function Get-LegacyAiAgentTargets {
-    @(
-        (Join-Path $env:USERPROFILE ".copilot\instructions.md")
-    )
-}
+function Unlink-AiAgentTarget {
+    param([string]$Source, [string]$Target)
 
-function Cleanup-LegacyAiAgentTargets {
-    foreach ($target in Get-LegacyAiAgentTargets) {
-        if (-not (Test-Path $target)) { continue }
-
-        $item = Get-Item $target -Force
-        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-            Remove-Item $target -Force
-            Write-Host "  [MIGRATED] removed legacy link $target"
-        } else {
-            $backup = "$target.legacy-backup.$(Get-Date -Format 'yyyyMMdd_HHmmss')"
-            Move-Item $target $backup
-            Write-Info "Backed up legacy target: $target -> $backup"
-        }
+    if (Test-AiAgentLink $Source $Target) {
+        Remove-Item -LiteralPath $Target -Force -ErrorAction Stop
+        Write-Host "  [REMOVED] $Target"
     }
 }
 
@@ -94,14 +105,16 @@ function Write-AiAgentLayoutMarker {
     param([object]$Manifest)
 
     $marker = Get-AiAgentStateFile
+    $expected = Get-AiAgentLayoutMarkerValue $Manifest
+    if ((Test-Path $marker) -and (Get-Content $marker -Raw).Trim() -eq $expected) { return }
     [System.IO.Directory]::CreateDirectory((Split-Path -Parent $marker)) | Out-Null
-    Set-Content -Path $marker -Value (Get-AiAgentLayoutMarkerValue $Manifest) -NoNewline
+    Set-Content -Path $marker -Value $expected -NoNewline
 }
 
 function Link-ManifestAiTargets {
-    param([string]$DotfilesDir, [object]$Manifest)
+    param([string]$DotfilesDir, [object]$Manifest, [string[]]$Installed)
 
-    foreach ($target in $Manifest.targets) {
+    foreach ($target in (Get-ActiveAiAgentTargets $Manifest $Installed)) {
         $sourceRel = $Manifest.sources.($target.source)
         if (-not $sourceRel) {
             Write-Warn "Unknown source key '$($target.source)', skipping"
@@ -116,7 +129,7 @@ function Link-ManifestAiTargets {
             continue
         }
 
-        Ensure-Linked $sourceAbs $targetPath
+        Link-AiAgentTarget $sourceAbs $targetPath
     }
 }
 
@@ -131,16 +144,15 @@ function Link-CopilotAgents {
         return
     }
 
-    Ensure-DirectoryTarget $targetDir
-
-    Get-ChildItem -Path $targetDir -Filter "*.agent.agent.md" -File -ErrorAction SilentlyContinue | ForEach-Object {
-        Remove-Item $_.FullName -Force
-        Write-Host "  [MIGRATED] removed stale $($_.FullName)"
+    $target = Get-Item -LiteralPath $targetDir -Force -ErrorAction SilentlyContinue
+    if ($target -and ((-not $target.PSIsContainer) -or ($target.Attributes -band [IO.FileAttributes]::ReparsePoint))) {
+        Write-Warn "Leaving occupied Copilot agents directory in place: $targetDir (see docs/linking.md)"
+        return
     }
 
     Get-ChildItem -Path $sourceDir -Filter "*.md" -File | Where-Object { $_.Name -notlike "*.agent.md" } | Sort-Object Name | ForEach-Object {
         $targetPath = Join-Path $targetDir ($_.BaseName + ".agent.md")
-        Ensure-Linked $_.FullName $targetPath
+        Link-AiAgentTarget $_.FullName $targetPath
     }
 }
 
@@ -150,31 +162,30 @@ function Unlink-CopilotAgents {
     $sourceDir = Join-Path $DotfilesDir "agents"
     $targetDir = Join-Path $env:USERPROFILE ".copilot\agents"
 
-    if (-not (Test-Path $sourceDir)) { return }
+    $target = Get-Item -LiteralPath $targetDir -Force -ErrorAction SilentlyContinue
+    if (-not (Test-Path $sourceDir) -or
+        ($target -and ($target.Attributes -band [IO.FileAttributes]::ReparsePoint))) { return }
 
     Get-ChildItem -Path $sourceDir -Filter "*.md" -File | Where-Object { $_.Name -notlike "*.agent.md" } | Sort-Object Name | ForEach-Object {
         $targetPath = Join-Path $targetDir ($_.BaseName + ".agent.md")
-        Remove-Link $targetPath
+        Unlink-AiAgentTarget $_.FullName $targetPath
     }
 }
 
 function Show-TargetStatus {
-    param([string]$TargetPath)
+    param([string]$Source, [string]$TargetPath)
 
-    if (Test-Path $TargetPath) {
-        $item = Get-Item $TargetPath -Force
-        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-            Write-Host "  [OK] $TargetPath -> $($item.Target)" -ForegroundColor Green
-        } else {
-            Write-Host "  [EXISTS] $TargetPath (not a symlink)" -ForegroundColor Yellow
-        }
+    if (Test-AiAgentLink $Source $TargetPath) {
+        Write-Host "  [OK] $TargetPath -> $Source" -ForegroundColor Green
+    } elseif (Get-Item -LiteralPath $TargetPath -Force -ErrorAction SilentlyContinue) {
+        Write-Host "  [CONFLICT] $TargetPath (expected a link to $Source)" -ForegroundColor Yellow
     } else {
         Write-Host "  [MISSING] $TargetPath" -ForegroundColor Red
     }
 }
 
 function Get-AiAgentLayoutStatus {
-    param([string]$DotfilesDir)
+    param([string]$DotfilesDir, [object]$Manifest, [string[]]$Installed)
 
     $marker = ""
     $markerFile = Get-AiAgentStateFile
@@ -182,39 +193,28 @@ function Get-AiAgentLayoutStatus {
         $marker = (Get-Content $markerFile -Raw).Trim()
     }
 
-    $manifest = Get-AiAgentManifest $DotfilesDir
-    if (-not $manifest) { return "unknown" }
-
     # Derived from the manifest, never a hand-maintained list: a target added to
     # ai-agent-links.json without a re-link must show up here.
-    $currentTargets = @($manifest.targets | ForEach-Object { Resolve-AiAgentTargetPath $_.path })
-    $currentTargets += (Join-Path $env:USERPROFILE ".copilot\agents")
-
-    $expectedMarker = Get-AiAgentLayoutMarkerValue $manifest
-
+    $expectedMarker = Get-AiAgentLayoutMarkerValue $Manifest
     $currentOk = $true
-    foreach ($target in $currentTargets) {
-        if (-not (Test-Path $target)) {
+    foreach ($target in (Get-ActiveAiAgentTargets $Manifest $Installed)) {
+        $source = Join-Path $DotfilesDir $Manifest.sources.($target.source)
+        if (-not (Test-AiAgentLink $source (Resolve-AiAgentTargetPath $target.path))) {
             $currentOk = $false
             break
         }
     }
-
-    $legacyPresent = $false
-    foreach ($target in Get-LegacyAiAgentTargets) {
-        if (Test-Path $target) {
-            $legacyPresent = $true
-            break
+    if ("copilot" -in $Installed) {
+        $agentDir = Get-Item -LiteralPath (Join-Path $env:USERPROFILE ".copilot\agents") -Force -ErrorAction SilentlyContinue
+        if (-not $agentDir.PSIsContainer -or ($agentDir.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            $currentOk = $false
         }
     }
 
-    if ($marker -eq $expectedMarker -and $currentOk -and -not $legacyPresent) {
+    if ($marker -eq $expectedMarker -and $currentOk) {
         return "current"
     }
-    if ($legacyPresent -and -not $currentOk) {
-        return "legacy"
-    }
-    if ($legacyPresent -or $currentOk -or $marker -eq $expectedMarker) {
+    if ($currentOk -or $marker -eq $expectedMarker) {
         return "mixed"
     }
 
@@ -236,8 +236,10 @@ function Unlink-AiAgents {
     $manifest = Get-Content $config -Raw | ConvertFrom-Json
 
     foreach ($target in $manifest.targets) {
-        $targetPath = Resolve-AiAgentTargetPath $target.path
-        Remove-Link $targetPath
+        $sourceRel = $manifest.sources.($target.source)
+        if ($sourceRel) {
+            Unlink-AiAgentTarget (Join-Path $DotfilesDir $sourceRel) (Resolve-AiAgentTargetPath $target.path)
+        }
     }
 
     Unlink-CopilotAgents $DotfilesDir
@@ -245,49 +247,6 @@ function Unlink-AiAgents {
     $markerFile = Get-AiAgentStateFile
     if (Test-Path $markerFile) {
         Remove-Item $markerFile -Force
-    }
-}
-
-function Link-CopilotSettings {
-    param([string]$DotfilesDir)
-
-    $shared = Join-Path $DotfilesDir ".copilot\settings.json"
-    $overlay = Join-Path $DotfilesDir ".copilot\settings.local.json"
-    $target = Join-Path $env:USERPROFILE ".copilot\settings.json"
-
-    if (-not (Test-Path $shared)) {
-        Write-Warn "Missing $shared"
-        return
-    }
-
-    $targetDir = Split-Path -Parent $target
-    if (-not (Test-Path $targetDir)) {
-        New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
-    }
-
-    if (Test-Path $target) {
-        $item = Get-Item $target -Force
-        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-            Remove-Item $target -Force
-        } else {
-            $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
-            Move-Item $target "$target.backup.$stamp"
-            Write-Info "Backed up existing settings.json"
-        }
-    }
-
-    $sharedObj = Get-Content $shared -Raw | ConvertFrom-Json -AsHashtable
-    $sharedObj.Remove('$schema_comment') | Out-Null
-
-    if (Test-Path $overlay) {
-        $overlayObj = Get-Content $overlay -Raw | ConvertFrom-Json -AsHashtable
-        $overlayObj.Remove('$schema_comment') | Out-Null
-        foreach ($k in $overlayObj.Keys) { $sharedObj[$k] = $overlayObj[$k] }
-        $sharedObj | ConvertTo-Json -Depth 32 | Set-Content -Path $target
-        Write-Host "  [MERGE] $target (shared + local overlay)"
-    } else {
-        $sharedObj | ConvertTo-Json -Depth 32 | Set-Content -Path $target
-        Write-Host "  [WRITE] $target (shared only — create .copilot\settings.local.json to override)"
     }
 }
 
@@ -301,14 +260,19 @@ function Link-AiAgents {
         return
     }
 
-    Write-Info "Linking AI agent configs..."
+    $installed = @(Get-InstalledAiHarnesses $DotfilesDir)
+    if (-not $installed) {
+        Write-Info "No supported AI harnesses installed, skipping agent links"
+        return
+    }
 
+    Write-Info "Linking shared agent assets for $($installed -join ' ')..."
     $manifest = Get-Content $config -Raw | ConvertFrom-Json
 
-    Cleanup-LegacyAiAgentTargets
-    Link-ManifestAiTargets $DotfilesDir $manifest
-    Link-CopilotAgents $DotfilesDir
-    Link-CopilotSettings $DotfilesDir
+    Link-ManifestAiTargets $DotfilesDir $manifest $installed
+    if ("copilot" -in $installed) {
+        Link-CopilotAgents $DotfilesDir
+    }
     Write-AiAgentLayoutMarker $manifest
 }
 
@@ -324,21 +288,27 @@ function Show-AiAgentStatus {
 
     $manifest = Get-Content $config -Raw | ConvertFrom-Json
 
+    $installed = @(Get-InstalledAiHarnesses $DotfilesDir)
+    if (-not $installed) {
+        Write-Info "No supported AI harnesses installed"
+        return
+    }
+
     $markerFile = Get-AiAgentStateFile
     $layoutVersion = if (Test-Path $markerFile) { (Get-Content $markerFile -Raw).Trim() } else { "none" }
-    Write-Host "  Layout: $(Get-AiAgentLayoutStatus $DotfilesDir)"
+    Write-Host "  Layout: $(Get-AiAgentLayoutStatus $DotfilesDir $manifest $installed)"
     Write-Host "  Layout version marker: $layoutVersion"
 
-    foreach ($target in $manifest.targets) {
+    foreach ($target in (Get-ActiveAiAgentTargets $manifest $installed)) {
         $targetPath = Resolve-AiAgentTargetPath $target.path
-        Show-TargetStatus $targetPath
+        Show-TargetStatus (Join-Path $DotfilesDir $manifest.sources.($target.source)) $targetPath
     }
 
     $sourceDir = Join-Path $DotfilesDir "agents"
-    if (Test-Path $sourceDir) {
+    if ("copilot" -in $installed -and (Test-Path $sourceDir)) {
         Get-ChildItem -Path $sourceDir -Filter "*.md" -File | Where-Object { $_.Name -notlike "*.agent.md" } | Sort-Object Name | ForEach-Object {
             $targetPath = Join-Path $env:USERPROFILE ".copilot\agents\$($_.BaseName).agent.md"
-            Show-TargetStatus $targetPath
+            Show-TargetStatus $_.FullName $targetPath
         }
     }
 }

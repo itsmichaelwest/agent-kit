@@ -30,14 +30,12 @@ class PythonInstallTests(unittest.TestCase):
     def test_windows_script_invocation_requires_supported_python(self) -> None:
         helpers = (ROOT / "scripts" / "lib" / "helpers.ps1").read_text(encoding="utf-8")
         compiler = (ROOT / "scripts" / "lib" / "compile-agents.ps1").read_text(encoding="utf-8")
-        sync = (ROOT / "scripts" / "lib" / "sync-codex-config.ps1").read_text(encoding="utf-8")
 
         self.assertIn('Args = @("exec")', helpers)
         self.assertIn('Args = @("exec", "-V:3-arm64")', helpers)
         self.assertNotIn('-V:3.14', helpers)
         self.assertIn("sys.version_info >= (3, 11)", helpers)
         self.assertIn("Resolve-PythonCommand", compiler)
-        self.assertIn("Resolve-PythonCommand", sync)
 
 
 if __name__ == "__main__":

@@ -343,16 +343,16 @@ def compile_templates(repo_root: Path) -> int:
         markdown_model = resolve_model(config, "claude", model_class)
         codex_model = resolve_model(config, "codex", model_class)
 
-        (markdown_dir / f"{name}.md").write_text(
-            render_markdown(template, body, markdown_model)
-        )
-        (codex_dir / f"{name}.toml").write_text(render_codex(template, body, codex_model))
+        outputs = {
+            markdown_dir / f"{name}.md": render_markdown(template, body, markdown_model),
+            codex_dir / f"{name}.toml": render_codex(template, body, codex_model),
+        }
+        for path, content in outputs.items():
+            if not path.is_file() or path.read_text(encoding="utf-8") != content:
+                path.write_text(content, encoding="utf-8")
 
     for agent_path in markdown_dir.glob("*.md"):
-        if agent_path.name.endswith(".agent.md"):
-            agent_path.unlink()
-            continue
-        if agent_path.stem not in generated_names:
+        if not agent_path.name.endswith(".agent.md") and agent_path.stem not in generated_names:
             agent_path.unlink()
     for agent_path in codex_dir.glob("*.toml"):
         if agent_path.stem not in generated_names:

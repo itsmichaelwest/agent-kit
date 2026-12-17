@@ -27,11 +27,9 @@ esac
 source "$SCRIPTS_DIR/lib/install-deps.sh"
 source "$SCRIPTS_DIR/lib/install-toolchains.sh"
 source "$SCRIPTS_DIR/lib/install-mcp.sh"
-source "$SCRIPTS_DIR/lib/sync-codex-config.sh"
 source "$SCRIPTS_DIR/lib/compile-agents.sh"
 source "$SCRIPTS_DIR/lib/link-dotfiles.sh"
 source "$SCRIPTS_DIR/lib/link-ai-agents.sh"
-source "$SCRIPTS_DIR/lib/plugin-status.sh"
 source "$SCRIPTS_DIR/lib/shell-config.sh"
 source "$SCRIPTS_DIR/lib/update-skills.sh"
 source "$SCRIPTS_DIR/lib/normalize-skills.sh"
@@ -39,11 +37,6 @@ source "$SCRIPTS_DIR/lib/reconcile-skills.sh"
 source "$SCRIPTS_DIR/lib/uninstall-skill.sh"
 source "$SCRIPTS_DIR/lib/doctor-skills.sh"
 source "$SCRIPTS_DIR/lib/doctor-links.sh"
-source "$SCRIPTS_DIR/lib/bootstrap-codex-plugins.sh"
-
-bootstrap_claude_plugins() {
-  bash "$SCRIPTS_DIR/lib/bootstrap-claude-plugins.sh"
-}
 
 ACTION=""
 PROJECT_AGENTS=""
@@ -58,13 +51,11 @@ usage() {
 Usage: setup.sh <command> [options]
 
 Commands:
-  install             Choose dependencies, toolchains, links, and plugins
+  install             Choose dependencies, toolchains, and links
   compile-agents      Compile agent templates into tool outputs
-  preview-codex-config  Preview owned-key updates and conflicts without writes
-  capture-codex-config  Import changes to already-owned portable settings
-  link                Link dotfiles and AI agent configs (no installs)
+  link                Link dotfiles and shared agent assets
   link-dotfiles       Link base dotfiles only
-  link-ai-agents      Link AI agent configs only
+  link-ai-agents      Link shared agent assets only
   shell               Inject zsh config into ~/.zshrc
   shell-remove        Remove injected zsh config from ~/.zshrc
   reset               Remove all links and injected shell config
@@ -75,11 +66,8 @@ Commands:
   list-skills         Show skills and install status
   reconcile-skills    Add out-of-band npx skills installs to manifest + lockfile
   doctor              Check skills manifest/lockfile/disk consistency and that
-                      every link in ai-agent-links.json is in place
-  bootstrap-claude    Install Claude Code plugins declared in settings.json
-  bootstrap-codex     Install Codex plugins declared in config/codex/global.toml
-  install-mcp         Install user-scope MCP servers from mcp/servers.json
-  plugin-status       Show plugin status vs repo config
+                      links for installed harnesses are in place
+  install-mcp         Install user-scope MCP servers from mcp/mcp-config.json
   status              Show current link status
   project-agents <path>  Link agents into a project
 
@@ -92,7 +80,7 @@ EOF
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    install|compile-agents|capture-codex-config|preview-codex-config|link|link-dotfiles|link-ai-agents|shell|shell-remove|reset|status|update-skills|normalize-skills|list-skills|reconcile-skills|doctor|install-mcp|plugin-status|bootstrap-claude|bootstrap-codex)
+    install|compile-agents|link|link-dotfiles|link-ai-agents|shell|shell-remove|reset|status|update-skills|normalize-skills|list-skills|reconcile-skills|doctor|install-mcp)
       ACTION="$1" ;;
     install-skill)
       ACTION="install-skill"; shift; SKILL_ARGS=("$@"); break ;;
@@ -168,9 +156,6 @@ show_status() {
   info "AI agent links:"
   show_ai_agent_status
 
-  echo ""
-  show_plugin_status
-
   # Shell config
   echo ""
   if grep -q "# >>> dotfiles zsh start" "$HOME/.zshrc" 2>/dev/null; then
@@ -185,21 +170,16 @@ case "$ACTION" in
     if install_selected "Install shell and CLI dependencies (including Python)?"; then install_deps; fi
     if install_selected "Install Node.js LTS and fnm?"; then install_toolchain fnm_node; fi
     if install_selected "Install Rust via rustup?"; then install_toolchain rustup; fi
-    if install_selected "Compile agents and link configs?"; then
-      compile_agents; sync_codex_config apply; link_dotfiles; link_ai_agents
+    if install_selected "Compile agents and link shared assets and dotfiles?"; then
+      compile_agents; link_dotfiles; link_ai_agents
     fi
     if install_selected "Inject the zsh config?"; then inject_zsh_config; fi
-    if install_selected "Install MCP servers?"; then install_mcp; fi
-    if install_selected "Install Claude Code plugins?"; then bootstrap_claude_plugins; fi
-    if install_selected "Install Codex plugins?"; then bootstrap_codex_plugins; fi
     ;;
   install-mcp)    install_mcp ;;
-  compile-agents) compile_agents; sync_codex_config apply ;;
-  preview-codex-config) sync_codex_config preview ;;
-  capture-codex-config) sync_codex_config capture ;;
-  link)           compile_agents; sync_codex_config apply; link_dotfiles; link_ai_agents ;;
+  compile-agents) compile_agents ;;
+  link)           compile_agents; link_dotfiles; link_ai_agents ;;
   link-dotfiles)  link_dotfiles ;;
-  link-ai-agents) compile_agents; sync_codex_config apply; link_ai_agents ;;
+  link-ai-agents) compile_agents; link_ai_agents ;;
   shell)          inject_zsh_config ;;
   shell-remove)   remove_zsh_config ;;
   reset)          unlink_dotfiles; unlink_ai_agents; uninstall_deps; uninstall_toolchains; remove_zsh_config ;;
@@ -214,15 +194,17 @@ case "$ACTION" in
                   doctor_links $DOCTOR_STRICT || doctor_rc=$?
                   if [[ $doctor_rc -ne 0 ]]; then exit $doctor_rc; fi
                   ;;
-  bootstrap-claude) bootstrap_claude_plugins ;;
-  bootstrap-codex) bootstrap_codex_plugins ;;
-  plugin-status)  show_plugin_status ;;
   status)         show_status ;;
   project-agents)
     [[ -z "$PROJECT_AGENTS" ]] && { err "Missing project path"; exit 1; }
     [[ ! -d "$PROJECT_AGENTS" ]] && { err "Not a directory: $PROJECT_AGENTS"; exit 1; }
+    installed="$(detect_ai_harnesses)"
+    if [[ " $installed " != *" claude "* ]]; then
+      info "Claude is not installed, skipping project agent links"
+      exit 0
+    fi
     info "Linking agents into: $PROJECT_AGENTS"
-    ensure_linked "$DOTFILES_DIR/agents" "$PROJECT_AGENTS/.claude/agents"
+    link_ai_agent_target "$DOTFILES_DIR/agents" "$PROJECT_AGENTS/.claude/agents"
     ;;
 esac
 

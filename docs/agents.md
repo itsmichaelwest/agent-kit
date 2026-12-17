@@ -18,8 +18,9 @@ Do not edit generated outputs.
 | Codex app / CLI | `~/.codex/agents/*.toml` | `.codex/agents/*.toml` | `.codex/agents/*.toml` |
 | Copilot CLI / VS Code Copilot | `~/.copilot/agents/*.agent.md` | `.github/agents/*.agent.md` | `agents/*.md`, linked with the Copilot suffix |
 
-Copilot filename aliases exist only under `~/.copilot/agents`. Compilation removes
-repo-local `agents/*.agent.md` aliases to prevent duplicate discovery.
+Setup creates Copilot filename aliases under `~/.copilot/agents`. Inspect
+aliases left by older releases when updating an existing installation.
+[Linking](linking.md#update-an-existing-installation)
 `project-agents <path>` links Claude project agents. Use it only when project
 scope is needed; adding the same roles under `.github/agents` also exposes
 workspace-scoped Copilot copies alongside user-scoped copies.
@@ -143,11 +144,10 @@ PowerShell equivalents are `.\scripts\setup.ps1 compile-agents` and
 compile before linking. Compilation removes generated files whose template no
 longer exists.
 
-Setup also reconciles generated Codex registrations and portable settings in
-the real machine-local `~/.codex/config.toml`, preserving local path overrides
-and unrelated settings. Use `capture-codex-config` to import portable live edits
-into [`config/codex/global.toml`](../config/codex/global.toml); see
-[Codex config sync](codex-config-sync.md) for ownership and cleanup rules.
+Current Codex versions discover agent TOML files in user and project
+`agents/` directories. Manage explicit role overrides in your own
+`config.toml`. On an existing installation, review old `[agents.<name>]`
+tables when you rename or remove a generated agent.
 
 ## Host references
 

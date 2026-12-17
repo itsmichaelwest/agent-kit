@@ -3,6 +3,21 @@
 # Sourced by setup.sh — expects helpers.sh already loaded and DOTFILES_DIR set.
 # Requires: jq
 
+detect_ai_harnesses() {
+  require_python >&2 || return 1
+  "$PYTHON" "$DOTFILES_DIR/scripts/lib/installed_harnesses.py" --home-dir "$HOME"
+}
+
+active_ai_agent_targets() {
+  jqr -c --arg installed "$1" '
+    ($installed | split(" ")) as $available
+    | . as $manifest
+    | .targets[]
+    | select(any(.harnesses[]; . as $h | $available | index($h) != null))
+    | .sourcePath = $manifest.sources[.source]
+  ' "$(ai_agent_manifest)"
+}
+
 ai_agent_state_file() {
   local state_root="${XDG_STATE_HOME:-$HOME/.local/state}"
   echo "$state_root/agent-kit/ai-agent-layout-version"
@@ -50,57 +65,48 @@ ai_agent_layout_marker_value() {
   echo "${version}+$(ai_agent_manifest_digest)"
 }
 
-ensure_directory_target() {
-  local target="$1"
+is_ai_agent_link() {
+  [[ -L "$2" ]] && { [[ "$(readlink "$2")" == "$1" ]] || [[ "$2" -ef "$1" ]]; }
+}
 
-  if [[ -L "$target" ]]; then
-    rm "$target"
-  elif [[ -e "$target" && ! -d "$target" ]]; then
-    mv "$target" "${target}.backup.$(date +%Y%m%d_%H%M%S)"
-    info "Backed up: $target"
+link_ai_agent_target() {
+  local source="$1" target="$2"
+  if is_ai_agent_link "$source" "$target"; then
+    echo "  [SKIP] $target"
+  elif [[ -L "$target" || -e "$target" ]]; then
+    warn "Leaving occupied agent target in place: $target (see docs/linking.md)"
+  else
+    mkdir -p "$(dirname "$target")"
+    ln -sn "$source" "$target"
+    echo "  [LINK] $source -> $target"
   fi
-
-  mkdir -p "$target"
 }
 
-legacy_ai_agent_targets() {
-  printf '%s\n' \
-    "$HOME/.copilot/instructions.md"
-}
-
-cleanup_legacy_ai_agent_targets() {
-  local target
-  while IFS= read -r target; do
-    [[ -z "$target" ]] && continue
-
-    if [[ -L "$target" ]]; then
-      rm "$target"
-      echo "  [MIGRATED] removed legacy link $target"
-    elif [[ -e "$target" ]]; then
-      mv "$target" "${target}.legacy-backup.$(date +%Y%m%d_%H%M%S)"
-      info "Backed up legacy target: $target"
-    fi
-  done < <(legacy_ai_agent_targets)
+unlink_ai_agent_target() {
+  if is_ai_agent_link "$1" "$2"; then
+    rm "$2"
+    echo "  [REMOVED] $2"
+  fi
 }
 
 write_ai_agent_layout_marker() {
-  local marker
+  local marker expected
   marker="$(ai_agent_state_file)"
+  expected="$(ai_agent_layout_marker_value)"
+  if [[ -f "$marker" && "$(<"$marker")" == "$expected" ]]; then return 0; fi
   mkdir -p "$(dirname "$marker")"
-  printf '%s\n' "$(ai_agent_layout_marker_value)" > "$marker"
+  printf '%s\n' "$expected" > "$marker"
 }
 
 link_manifest_targets() {
   local config="$DOTFILES_DIR/scripts/ai-agent-links.json"
-  local count
-  count=$(jqr '.targets | length' "$config")
-
-  for ((i = 0; i < count; i++)); do
+  local target
+  while IFS= read -r target; do
     local source_key target_path source_rel source_abs
 
-    source_key=$(jqr -r ".targets[$i].source" "$config")
-    target_path=$(jqr -r ".targets[$i].path" "$config")
-    source_rel=$(jqr -r ".sources[\"$source_key\"] // empty" "$config")
+    source_key=$(jqr -r '.source' <<< "$target")
+    target_path=$(jqr -r '.path' <<< "$target")
+    source_rel=$(jqr -r --arg key "$source_key" '.sources[$key] // empty' "$config")
 
     if [[ -z "$source_rel" ]]; then
       warn "Unknown source key '$source_key', skipping"
@@ -115,8 +121,8 @@ link_manifest_targets() {
       continue
     fi
 
-    ensure_linked "$source_abs" "$target_path"
-  done
+    link_ai_agent_target "$source_abs" "$target_path"
+  done < <(active_ai_agent_targets "$1")
 }
 
 link_copilot_agents() {
@@ -128,80 +134,40 @@ link_copilot_agents() {
     return
   fi
 
-  ensure_directory_target "$target_dir"
-
-  find "$target_dir" -maxdepth 1 -type l -name '*.agent.agent.md' -print0 2>/dev/null \
-    | while IFS= read -r -d '' stale_link; do
-      rm "$stale_link"
-      echo "  [MIGRATED] removed stale $stale_link"
-    done
+  if [[ -L "$target_dir" || ( -e "$target_dir" && ! -d "$target_dir" ) ]]; then
+    warn "Leaving occupied Copilot agents directory in place: $target_dir (see docs/linking.md)"
+    return 0
+  fi
 
   local source_file
   while IFS= read -r -d '' source_file; do
     local base_name
     base_name="$(basename "${source_file%.md}")"
-    ensure_linked "$source_file" "$target_dir/$base_name.agent.md"
+    link_ai_agent_target "$source_file" "$target_dir/$base_name.agent.md"
   done < <(find "$source_dir" -maxdepth 1 -type f -name '*.md' ! -name '*.agent.md' -print0 | sort -z)
-}
-
-# Generate ~/.copilot/settings.json by merging the committed shared settings
-# with an optional gitignored .copilot/settings.local.json overlay. Written as
-# a real file (not a symlink) so Copilot CLI can write runtime keys without
-# polluting the repo.
-link_copilot_settings() {
-  local shared="$DOTFILES_DIR/.copilot/settings.json"
-  local overlay="$DOTFILES_DIR/.copilot/settings.local.json"
-  local target="$HOME/.copilot/settings.json"
-
-  if [[ ! -f "$shared" ]]; then
-    warn "Missing $shared"
-    return
-  fi
-
-  if ! command -v jq &>/dev/null; then
-    err "jq required to merge copilot settings"
-    return 1
-  fi
-
-  mkdir -p "$(dirname "$target")"
-
-  if [[ -L "$target" ]]; then
-    rm "$target"
-  elif [[ -e "$target" ]]; then
-    mv "$target" "${target}.backup.$(date +%Y%m%d_%H%M%S)"
-    info "Backed up existing settings.json"
-  fi
-
-  if [[ -f "$overlay" ]]; then
-    jq -s '.[0] * .[1] | del(.["$schema_comment"])' "$shared" "$overlay" > "$target"
-    echo "  [MERGE] $target (shared + local overlay)"
-  else
-    jq 'del(.["$schema_comment"])' "$shared" > "$target"
-    echo "  [WRITE] $target (shared only — create .copilot/settings.local.json to override)"
-  fi
 }
 
 unlink_copilot_agents() {
   local source_dir="$DOTFILES_DIR/agents"
   local target_dir="$HOME/.copilot/agents"
 
-  [[ ! -d "$source_dir" ]] && return
+  if [[ ! -d "$source_dir" || -L "$target_dir" ]]; then return 0; fi
 
   local source_file
   while IFS= read -r -d '' source_file; do
     local base_name
     base_name="$(basename "${source_file%.md}")"
-    remove_link "$target_dir/$base_name.agent.md"
+    unlink_ai_agent_target "$source_file" "$target_dir/$base_name.agent.md"
   done < <(find "$source_dir" -maxdepth 1 -type f -name '*.md' ! -name '*.agent.md' -print0 | sort -z)
 }
 
 show_target_status() {
-  local target_path="$1"
+  local source="$1" target_path="$2"
 
-  if [[ -L "$target_path" ]]; then
+  if is_ai_agent_link "$source" "$target_path"; then
     echo -e "  ${GREEN}[OK]${NC} $target_path -> $(readlink "$target_path")"
-  elif [[ -e "$target_path" ]]; then
-    echo -e "  ${YELLOW}[EXISTS]${NC} $target_path (not a symlink)"
+  elif [[ -L "$target_path" || -e "$target_path" ]]; then
+    echo -e "  ${YELLOW}[CONFLICT]${NC} $target_path (expected a link to $source)"
   else
     echo -e "  ${RED}[MISSING]${NC} $target_path"
   fi
@@ -219,36 +185,20 @@ current_ai_agent_layout_status() {
   # Derived from the manifest, never a hand-maintained list: a target added to
   # ai-agent-links.json without a re-link must show up here.
   local current_ok=1
-  local current_targets=()
-  local raw_path
-  while IFS= read -r raw_path; do
-    [[ -z "$raw_path" ]] && continue
-    current_targets+=("$(resolve_ai_agent_target_path "$raw_path")")
-  done < <(jqr -r '.targets[].path' "$(ai_agent_manifest)")
-  current_targets+=("$HOME/.copilot/agents")
-
-  local target
-  for target in "${current_targets[@]}"; do
-    if [[ ! -e "$target" && ! -L "$target" ]]; then
+  local source_rel raw_path
+  while IFS=$'\t' read -r source_rel raw_path; do
+    if ! is_ai_agent_link "$DOTFILES_DIR/$source_rel" "$(resolve_ai_agent_target_path "$raw_path")"; then
       current_ok=0
       break
     fi
-  done
+  done < <(active_ai_agent_targets "$1" | jqr -r '[.sourcePath, .path] | @tsv')
+  if [[ " $1 " == *" copilot "* && ( ! -d "$HOME/.copilot/agents" || -L "$HOME/.copilot/agents" ) ]]; then
+    current_ok=0
+  fi
 
-  local legacy_present=0
-  while IFS= read -r target; do
-    [[ -z "$target" ]] && continue
-    if [[ -e "$target" || -L "$target" ]]; then
-      legacy_present=1
-      break
-    fi
-  done < <(legacy_ai_agent_targets)
-
-  if [[ "$marker" == "$expected_marker" && $current_ok -eq 1 && $legacy_present -eq 0 ]]; then
+  if [[ "$marker" == "$expected_marker" && $current_ok -eq 1 ]]; then
     echo "current"
-  elif [[ $legacy_present -eq 1 && $current_ok -eq 0 ]]; then
-    echo "legacy"
-  elif [[ $legacy_present -eq 1 || "$marker" == "$expected_marker" || $current_ok -eq 1 ]]; then
+  elif [[ "$marker" == "$expected_marker" || $current_ok -eq 1 ]]; then
     echo "mixed"
   else
     echo "unknown"
@@ -268,11 +218,18 @@ link_ai_agents() {
     return 1
   fi
 
-  info "Linking AI agent configs..."
-  cleanup_legacy_ai_agent_targets
-  link_manifest_targets
-  link_copilot_agents
-  link_copilot_settings
+  local installed
+  installed="$(detect_ai_harnesses)" || return 1
+  if [[ -z "$installed" ]]; then
+    info "No supported AI harnesses installed, skipping agent links"
+    return 0
+  fi
+
+  info "Linking shared agent assets for $installed..."
+  link_manifest_targets "$installed"
+  if [[ " $installed " == *" copilot "* ]]; then
+    link_copilot_agents
+  fi
   write_ai_agent_layout_marker
 }
 
@@ -286,21 +243,18 @@ unlink_ai_agents() {
 
   info "Removing AI agent links..."
 
-  local count
-  count=$(jqr '.targets | length' "$config")
-
-  for ((i = 0; i < count; i++)); do
-    local target_path
-    target_path=$(jqr -r ".targets[$i].path" "$config")
-    target_path="$(resolve_ai_agent_target_path "$target_path")"
-    remove_link "$target_path"
-  done
+  local source_rel raw_path
+  while IFS=$'\t' read -r source_rel raw_path; do
+    if [[ -n "$source_rel" && -n "$raw_path" ]]; then
+      unlink_ai_agent_target "$DOTFILES_DIR/$source_rel" "$(resolve_ai_agent_target_path "$raw_path")"
+    fi
+  done < <(jqr -r '. as $m | .targets[] | [$m.sources[.source], .path] | @tsv' "$config")
 
   unlink_copilot_agents
 
   local marker
   marker="$(ai_agent_state_file)"
-  [[ -f "$marker" ]] && rm -f "$marker"
+  if [[ -f "$marker" ]]; then rm -f "$marker"; fi
 }
 
 show_ai_agent_status() {
@@ -311,6 +265,13 @@ show_ai_agent_status() {
     return
   fi
 
+  local installed
+  installed="$(detect_ai_harnesses)" || return 1
+  if [[ -z "$installed" ]]; then
+    info "No supported AI harnesses installed"
+    return 0
+  fi
+
   local marker_file layout_version
   marker_file="$(ai_agent_state_file)"
   if [[ -f "$marker_file" ]]; then
@@ -319,26 +280,21 @@ show_ai_agent_status() {
     layout_version="none"
   fi
 
-  echo "  Layout: $(current_ai_agent_layout_status)"
+  echo "  Layout: $(current_ai_agent_layout_status "$installed")"
   echo "  Layout version marker: $layout_version"
 
-  local count
-  count=$(jqr '.targets | length' "$config")
-
-  for ((i = 0; i < count; i++)); do
-    local target_path
-    target_path=$(jqr -r ".targets[$i].path" "$config")
-    target_path="$(resolve_ai_agent_target_path "$target_path")"
-    show_target_status "$target_path"
-  done
+  local source_rel target_path
+  while IFS=$'\t' read -r source_rel target_path; do
+    show_target_status "$DOTFILES_DIR/$source_rel" "$(resolve_ai_agent_target_path "$target_path")"
+  done < <(active_ai_agent_targets "$installed" | jqr -r '[.sourcePath, .path] | @tsv')
 
   local source_dir="$DOTFILES_DIR/agents"
-  if [[ -d "$source_dir" ]]; then
+  if [[ " $installed " == *" copilot "* && -d "$source_dir" ]]; then
     local source_file
     while IFS= read -r -d '' source_file; do
       local base_name
       base_name="$(basename "${source_file%.md}")"
-      show_target_status "$HOME/.copilot/agents/$base_name.agent.md"
+      show_target_status "$source_file" "$HOME/.copilot/agents/$base_name.agent.md"
     done < <(find "$source_dir" -maxdepth 1 -type f -name '*.md' ! -name '*.agent.md' -print0 | sort -z)
   fi
 }

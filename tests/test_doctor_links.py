@@ -91,15 +91,43 @@ class DoctorLinksTests(unittest.TestCase):
         make_link(root / "hooks", home / ".agents" / "hooks")
         make_link(root / "config" / "codex" / "hooks.json", home / ".codex" / "hooks.json")
 
-    def _run(self, root: Path, home: Path, state: Path, strict: bool = False):
+    def _run(self, root: Path, home: Path, state: Path, strict: bool = False, **env_overrides):
         env = dict(os.environ)
         env["LOCALAPPDATA"] = str(state)
         env["XDG_STATE_HOME"] = str(state)
+        env.update(env_overrides)
 
         args = [sys.executable, str(SCRIPT), "--repo-root", str(root), "--home-dir", str(home)]
         if strict:
             args.append("--strict")
         return subprocess.run(args, capture_output=True, text=True, env=env)
+
+    @unittest.skipUnless(sys.platform == "linux", "uses Linux executable and desktop discovery")
+    def test_harness_links_only_checked_when_installed(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root, home, state, manifest = self._fixture(temp)
+            manifest["targets"] = [dict(manifest["targets"][1], harnesses=["codex"])]
+            self._write_manifest(root, manifest)
+            (home / ".codex").mkdir()
+            bin_dir = Path(temp) / "bin"
+            bin_dir.mkdir()
+            env = {
+                "PATH": str(bin_dir),
+                "XDG_DATA_HOME": str(home / "desktop-data"),
+                "XDG_DATA_DIRS": str(home / "system-desktop-data"),
+            }
+
+            result = self._run(root, home, state, strict=True, **env)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("0 link targets verified", result.stdout)
+
+            codex = bin_dir / "codex"
+            codex.write_text("#!/bin/sh\n", encoding="utf-8")
+            codex.chmod(0o755)
+            self._write_marker(state, expected_marker(manifest))
+            result = self._run(root, home, state, strict=True, **env)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(f"missing link {home / '.codex' / 'hooks.json'}", result.stdout)
 
     def test_fully_linked_layout_passes(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

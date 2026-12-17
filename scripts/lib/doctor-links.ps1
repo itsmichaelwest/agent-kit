@@ -10,12 +10,9 @@ function Invoke-DoctorLinks {
         return 1
     }
 
-    $python = Get-Command python3 -ErrorAction SilentlyContinue
+    $python = Resolve-PythonCommand
     if (-not $python) {
-        $python = Get-Command python -ErrorAction SilentlyContinue
-    }
-    if (-not $python) {
-        Write-Err "Python 3 is required"
+        Write-Err "Python 3.11+ is required"
         return 1
     }
 
@@ -25,6 +22,6 @@ function Invoke-DoctorLinks {
     if ($Strict) { $pyArgs += "--strict" }
 
     Write-Info "Links doctor"
-    & $python.Source @pyArgs | Out-Host
+    & $python[0] @($python | Select-Object -Skip 1) @pyArgs | Out-Host
     return $LASTEXITCODE
 }

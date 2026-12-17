@@ -109,7 +109,7 @@ class CompileAgentsTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("Missing model mapping for claude.unconfigured", result.stderr)
 
-    def test_compile_removes_repo_local_copilot_agent_aliases(self) -> None:
+    def test_compile_preserves_repo_local_copilot_agent_aliases(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             repo = Path(temp)
             templates = repo / "agent-templates"
@@ -153,7 +153,7 @@ class CompileAgentsTests(unittest.TestCase):
 
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertTrue(agents.joinpath("sample.md").exists())
-            self.assertFalse(agents.joinpath("sample.agent.md").exists())
+            self.assertEqual(agents.joinpath("sample.agent.md").read_text(encoding="utf-8"), "stale alias")
             tomllib.loads(codex_agents.joinpath("sample.toml").read_text(encoding="utf-8"))
 
     def test_compile_resolves_inherited_body_and_provider_metadata(self) -> None:

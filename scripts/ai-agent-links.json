@@ -1,37 +1,33 @@
 {
-  "layoutVersion": "4",
+  "layoutVersion": "7",
   "sources": {
     "instructions": "AGENTS.md",
     "prompts": "prompts",
     "skills": "skills",
     "docs": "docs",
     "agents": "agents",
-    "claude_settings": ".claude/settings.json",
+    "claude_settings": "config/claude/settings.json",
     "codex_hooks": "config/codex/hooks.json",
     "codex_agents": ".codex/agents",
-    "hooks": "hooks",
-    "mcp_config": "mcp/mcp-config.json"
+    "hooks": "hooks"
   },
   "targets": [
-    { "source": "agents",          "path": "~/.claude/agents" },
-    { "source": "claude_settings", "path": "~/.claude/settings.json" },
-    { "source": "prompts",         "path": "~/.claude/commands" },
-    { "source": "instructions",    "path": "~/.claude/CLAUDE.md" },
-    { "source": "docs",            "path": "~/.claude/docs" },
-    { "source": "skills",          "path": "~/.claude/skills" },
+    { "source": "agents",          "path": "~/.claude/agents", "harnesses": ["claude"] },
+    { "source": "claude_settings", "path": "~/.claude/settings.json", "harnesses": ["claude"] },
+    { "source": "prompts",         "path": "~/.claude/commands", "harnesses": ["claude"] },
+    { "source": "instructions",    "path": "~/.claude/CLAUDE.md", "harnesses": ["claude"] },
+    { "source": "docs",            "path": "~/.claude/docs", "harnesses": ["claude"] },
+    { "source": "skills",          "path": "~/.claude/skills", "harnesses": ["claude"] },
 
-    { "source": "prompts",         "path": "~/.codex/prompts" },
-    { "source": "instructions",    "path": "~/.codex/AGENTS.md" },
-    { "source": "docs",            "path": "~/.codex/docs" },
-    { "source": "skills",          "path": "~/.agents/skills" },
-    { "source": "hooks",           "path": "~/.agents/hooks" },
-    { "source": "codex_hooks",     "path": "~/.codex/hooks.json" },
-    { "source": "codex_agents",    "path": "~/.codex/agents" },
+    { "source": "instructions",    "path": "~/.codex/AGENTS.md", "harnesses": ["codex"] },
+    { "source": "docs",            "path": "~/.codex/docs", "harnesses": ["codex"] },
+    { "source": "skills",          "path": "~/.agents/skills", "harnesses": ["codex"] },
+    { "source": "hooks",           "path": "~/.agents/hooks", "harnesses": ["claude", "codex"] },
+    { "source": "codex_hooks",     "path": "~/.codex/hooks.json", "harnesses": ["codex"] },
+    { "source": "codex_agents",    "path": "~/.codex/agents", "harnesses": ["codex"] },
 
-    { "source": "prompts",         "path": "~/.copilot/prompts" },
-    { "source": "mcp_config",      "path": "~/.copilot/mcp-config.json" },
-    { "source": "instructions",    "path": "~/.copilot/copilot-instructions.md" },
-    { "source": "docs",            "path": "~/.copilot/docs" },
-    { "source": "skills",          "path": "~/.copilot/skills" }
+    { "source": "instructions",    "path": "~/.copilot/copilot-instructions.md", "harnesses": ["copilot"] },
+    { "source": "docs",            "path": "~/.copilot/docs", "harnesses": ["copilot"] },
+    { "source": "skills",          "path": "~/.copilot/skills", "harnesses": ["copilot"] }
   ]
 }

@@ -29,18 +29,13 @@ python3 -m unittest discover -s tests
 
 Platform-dependent tests may skip without PowerShell or Windows. Report those
 limits. Setup's `doctor` also validates live links; use it on configured machines.
-Do not run `link`, `install`, or capture commands merely to check documentation.
+Do not run `link`, `install`, commands merely to check documentation.
 
 ## Preserve implementation constraints
 
-- TOML table scope persists until another header. Edit with the comment-preserving
-  parser, including quoted key components, instead of matching table names with
-  bare-name regular expressions. See [Codex sync](codex-config-sync.md).
-- Keep script-owned and machine-owned Codex fields separate. Portable keys come
-  from `config/codex/global.toml`; generated registrations come from templates.
 - Compute the link marker as `<layoutVersion>+<sha256(topology)[:8]>` from
   `source|sourceRel|path` lines in manifest order. Keep Python, Bash, and PowerShell
-  implementations equivalent. Bump `layoutVersion` for explicit target migrations.
+  implementations equivalent. Bump `layoutVersion` when the declared topology changes.
 - Windows junctions are reparse points; `os.path.islink()` can be false for a
   valid directory junction. Use `os.readlink()` and resolved-target comparison.
 - Route captured jq output through `jqr` in `helpers.sh`. Windows jq emits CRLF;

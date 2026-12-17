@@ -3,10 +3,7 @@
 # Idempotent: removes existing user-scope entry before re-adding.
 # Skips entries whose ${ENV_VAR} references are unset (warns but continues).
 #
-# Note: Copilot CLI consumes mcp/mcp-config.json directly via symlink
-# (~/.copilot/mcp-config.json — see scripts/ai-agent-links.json), so this
-# installer only handles Claude Code where ~/.claude.json mixes config with
-# state and can't be safely symlinked.
+# Run this explicitly to register the shared servers on the current machine.
 
 install_mcp() {
   local manifest="$DOTFILES_DIR/mcp/mcp-config.json"

@@ -1,21 +1,10 @@
 #!/usr/bin/env python3
-"""Verify every link declared in scripts/ai-agent-links.json is actually in place.
-
-The manifest is the single source of truth for where agent configs get linked,
-but until now nothing verified it. `doctor` only inspected skills, and the
-"Layout:" summary in link-ai-agents.{sh,ps1} compared against a hardcoded list
-of targets duplicated in both scripts. That list drifted from the manifest: the
-`hooks` target was added without being added to the list, so ~/.agents/hooks was
-never created while status kept reporting "current". Because
-.claude/settings.json runs the safety hook from that path and a PreToolUse hook
-exiting non-zero denies the call, every Bash and PowerShell call in every
-session was blocked until the link was restored by hand.
+"""Verify manifest links for installed harnesses.
 
 Reports:
   ERROR    target missing, resolving somewhere unexpected, or naming an unknown
            source key
-  WARNING  target is a real file/directory rather than a link (the Copy-Item
-           fallback in helpers.ps1), so repo edits no longer propagate
+  WARNING  a regular file or directory occupies the link target
   WARNING  layout marker missing or stale, meaning the manifest changed since
            the last `setup link`
 
@@ -31,6 +20,8 @@ import os
 import sys
 from pathlib import Path
 from typing import Any
+
+from installed_harnesses import installed_harnesses
 
 MANIFEST_REL = Path("scripts") / "ai-agent-links.json"
 MARKER_REL = Path("agent-kit") / "ai-agent-layout-version"
@@ -105,12 +96,15 @@ def same_path(left: str, right: str) -> bool:
 
 
 def check_targets(
-    manifest: dict[str, Any], root: Path, home: Path
+    manifest: dict[str, Any], root: Path, home: Path, installed: set[str]
 ) -> tuple[list[str], list[str], int]:
     errors: list[str] = []
     warnings: list[str] = []
     sources: dict[str, str] = manifest.get("sources", {})
-    targets = manifest.get("targets", [])
+    targets = [
+        target for target in manifest.get("targets", [])
+        if "harnesses" not in target or installed.intersection(target["harnesses"])
+    ]
 
     for target in targets:
         key = target.get("source", "")
@@ -168,7 +162,7 @@ def check_marker(manifest: dict[str, Any], home: Path) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Check that every link in ai-agent-links.json is in place."
+        description="Check Agent Kit links for installed harnesses."
     )
     parser.add_argument("--repo-root", required=True, type=Path)
     parser.add_argument("--home-dir", type=Path, default=None)
@@ -179,8 +173,9 @@ def main() -> int:
     home: Path = args.home_dir or Path.home()
     manifest = load_manifest(root / MANIFEST_REL)
 
-    errors, warnings, checked = check_targets(manifest, root, home)
-    warnings += check_marker(manifest, home)
+    errors, warnings, checked = check_targets(manifest, root, home, installed_harnesses(home))
+    if checked:
+        warnings += check_marker(manifest, home)
 
     for message in errors:
         print(f"[ERROR] {message}")

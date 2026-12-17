@@ -1,7 +1,8 @@
 # agent-kit
 
-Shared agent instructions, skills, tool configuration, and shell dotfiles for
-Windows, macOS, and Linux. Supports Claude Code, Codex, and GitHub Copilot.
+Shared agent instructions, skills, and shell dotfiles for
+Windows, macOS, and Linux. Supports Claude Code, Codex, GitHub Copilot CLI,
+and the GitHub Copilot desktop app.
 
 ## Set up a machine
 
@@ -47,11 +48,11 @@ On Windows, use `.\scripts\setup.ps1 link` and
 | Task | Reference |
 | --- | --- |
 | Install tools and toolchains | [Dependencies](docs/dependencies.md) |
-| Link configuration and troubleshoot discovery | [Linking](docs/linking.md) |
+| Link shared assets and manage local settings | [Linking](docs/linking.md) |
+| Use the GitHub Copilot desktop app | [Desktop setup](docs/linking.md#use-the-github-copilot-desktop-app) |
 | Create or modify agents | [Agents](docs/agents.md) |
 | Add, update, or remove skills | [Skills](docs/skills-sync.md) |
 | Curate skills and review imported guidance | [Skill maintenance](docs/skill-maintenance.md) |
-| Preview or capture Codex settings | [Codex config sync](docs/codex-config-sync.md) |
 | Declare and install plugins | [Plugins](docs/plugins.md) |
 | Configure safety hooks | [Hooks](docs/hooks.md) |
 | Change setup scripts and validate the kit | [Maintenance](docs/maintenance.md) |
@@ -66,15 +67,14 @@ On Windows, use `.\scripts\setup.ps1 link` and
 | `agents/`, `.codex/agents/` | Generated agent outputs |
 | `skills/` | Vendored and local skills |
 | `scripts/skills-manifest.json`, `.skill-lock.json` | Skill inventory and upstream provenance |
-| `config/codex/global.toml` | Portable Codex setting keys |
-| `.claude/settings.json`, `.copilot/settings.json` | Native tool settings and plugin declarations |
+| `config/claude/settings.json` | Shared Claude user settings |
 | `scripts/ai-agent-links.json` | Static global link targets |
 | `prompts/` | Shared commands |
 | `docs/` | Operational references |
 | `hooks/`, `mcp/`, `shell/` | Safety hooks, MCP configuration, shell configuration |
 | `scripts/setup.sh`, `scripts/setup.ps1` | Platform setup entry points |
 
-Runtime credentials, trust, sessions, and plugin caches stay machine-local.
+Manage user settings, plugins, and MCP servers on each machine. See [Linking](docs/linking.md) for existing installations.
 
 ## Acknowledgements
 

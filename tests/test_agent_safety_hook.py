@@ -71,7 +71,7 @@ class AgentSafetyHookTests(unittest.TestCase):
                         self.assertEqual(output["decision"], "block")
 
     def test_provider_configs_use_the_shared_hook(self) -> None:
-        claude = json.loads((ROOT / ".claude" / "settings.json").read_text())
+        claude = json.loads((ROOT / "config" / "claude" / "settings.json").read_text())
         codex = json.loads((ROOT / "config" / "codex" / "hooks.json").read_text())
         links = json.loads((ROOT / "scripts" / "ai-agent-links.json").read_text())
 
@@ -80,7 +80,11 @@ class AgentSafetyHookTests(unittest.TestCase):
                 command = config["hooks"][event][0]["hooks"][0]["command"]
                 self.assertIn(".agents/hooks/agent_safety.py", command)
         self.assertIn(
-            {"source": "codex_hooks", "path": "~/.codex/hooks.json"},
+            {"source": "hooks", "path": "~/.agents/hooks", "harnesses": ["claude", "codex"]},
+            links["targets"],
+        )
+        self.assertIn(
+            {"source": "codex_hooks", "path": "~/.codex/hooks.json", "harnesses": ["codex"]},
             links["targets"],
         )
 
