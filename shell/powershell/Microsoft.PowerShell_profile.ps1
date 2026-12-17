@@ -14,7 +14,7 @@ if (Get-Command oh-my-posh -ErrorAction SilentlyContinue) {
 
 if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne [System.Runtime.InteropServices.Architecture]::Arm64 -and
     (Get-Command fnm -ErrorAction SilentlyContinue)) {
-    fnm env --shell powershell | Out-String | Invoke-Expression
+    fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression
 }
 
 # =============================================================================
@@ -26,9 +26,6 @@ $localModDir = "$env:LOCALAPPDATA\PowerShell\Modules"
 if ((Test-Path $localModDir) -and ($env:PSModulePath -notlike "*$localModDir*")) {
     $env:PSModulePath = "$localModDir;$env:PSModulePath"
 }
-
-# Terminal Icons (file icons in ls output)
-Import-Module Terminal-Icons -ErrorAction SilentlyContinue
 
 # z — jump to frecent directories
 Import-Module z -ErrorAction SilentlyContinue
@@ -64,29 +61,25 @@ if ($isInteractiveConsole) {
 # =============================================================================
 
 if (Get-Command eza -ErrorAction SilentlyContinue) {
-    function ls-eza { eza --long --group-directories-first --icons --color }
+    function ls-eza { eza --long --group-directories-first --icons --color @args }
     Set-Alias ls ls-eza
 
-    function ll { eza -l --all --group-directories-first --icons }
-    function la { eza -la --group-directories-first --icons }
-    function lt { eza --tree --git-ignore --icons }
+    function ll { eza -l --all --group-directories-first --icons @args }
+    function la { eza -la --group-directories-first --icons @args }
+    function lt { eza --tree --git-ignore --icons @args }
 }
 
 # =============================================================================
 # PATH
 # =============================================================================
 
-# Bun
-if (Test-Path "$env:USERPROFILE\.bun") {
-    $env:PATH += ";$env:USERPROFILE\.bun\bin"
-}
-
-# Rust
-if (Test-Path "$env:USERPROFILE\.cargo\bin") {
-    $env:PATH += ";$env:USERPROFILE\.cargo\bin"
-}
-
-# User bin
-if (Test-Path "$env:USERPROFILE\.local\bin") {
-    $env:PATH += ";$env:USERPROFILE\.local\bin"
+foreach ($binDir in @(
+    "$env:USERPROFILE\.bun\bin"
+    "$env:USERPROFILE\.cargo\bin"
+    "$env:USERPROFILE\.local\bin"
+)) {
+    if ((Test-Path -LiteralPath $binDir -PathType Container) -and
+        (($env:PATH -split ';') -notcontains $binDir)) {
+        $env:PATH += ";$binDir"
+    }
 }
